@@ -104,22 +104,6 @@ function recordCount(data: Record<string, unknown>, key: string) {
   return Array.isArray(value) ? value.length : 0;
 }
 
-function validObject(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-function validProgressState(value: unknown): value is Record<string, unknown> {
-  if (!validObject(value) || !validObject(value.answers) || !validObject(value.decisions)) return false;
-  if (!Number.isInteger(value.step) || Number(value.step) < 0 || Number(value.step) > 10) return false;
-  const answers = Object.entries(value.answers);
-  const decisions = Object.entries(value.decisions);
-  return answers.length <= 10 &&
-    answers.every(([key, answer]) => /^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(key) && typeof answer === "string" && answer.length <= 100) &&
-    decisions.length <= 20 &&
-    decisions.every(([key, decision]) => /^[a-zA-Z][a-zA-Z0-9_]{0,79}$/.test(key) && ["approved", "rejected", "deferred"].includes(String(decision))) &&
-    Object.keys(value).every((key) => ["answers", "decisions", "step"].includes(key));
-}
-
 export const Route = createFileRoute("/api/guided-setup")({
   server: {
     handlers: {
