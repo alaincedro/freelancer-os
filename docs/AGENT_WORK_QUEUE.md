@@ -56,6 +56,7 @@ The 10 December audit found that feature completeness was prioritized over coher
 ## Active queue
 
 | Priority | Accountable role | Next action | Acceptance evidence | Status |
+| P0 | Product + Engineering | Build Guided Setup for Platform Setup and Personal Onboarding | Adaptive role-aware questions; assess existing configuration; explain recommendations and impacts; require explicit approval; enforce essential steps; save progress; record decisions; show implementation and human-action status; respect permissions | Open — Founder-approved specification; implementation not started |
 |---|---|---|---|---|
 | P0 | Platform Engineering + COO | Complete BIG C's scheduled autonomous task runner and operate the remaining repository-only backlog in parallel | Free-tier model inference; max two parallel task workers; strict file allowlist; isolated validation; separate PR publisher; CI evidence; no model write token; human gates | Phases 1–3 complete — PRs #102, #103 and #104 merged; scheduled parallel executor is active; live AI execution blocked until dedicated Workers AI secrets are configured |
 | P0 | COO | Maintain one roadmap, dependencies, task owners and decision register | Every major task has one owner, due date/timebox, dependency, acceptance test and status | Active — initial integration complete |
