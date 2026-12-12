@@ -25,6 +25,8 @@ test("reports platform progress by feature name, not internal task or code ident
   assert.equal(message.to, "alain@crt.rw");
   assert.match(message.subject, /1 feature/);
   assert.match(message.text, /Lead pipeline/);
+  assert.match(message.text, /WHAT CHANGED/);
+  assert.match(message.text, /NEXT ACTION/);
   assert.match(message.text, /Implemented; review pending/);
   assert.match(message.text, /not live yet/);
   assert.doesNotMatch(message.text, /BIGC-UX-001/);
@@ -86,6 +88,8 @@ test("sends a separate plain-language completion update when a reviewed feature 
       number: 120,
       merged: true,
       title: "[BIG C] BIGC-UX-001: Lead pipeline",
+      body: "## BIG C autonomous task proposal",
+      head: { ref: "big-c/auto-lead-pipeline-120" },
       html_url: "https://github.com/alaincedro/core/pull/120",
       base: { ref: "main" },
     },
@@ -96,4 +100,18 @@ test("sends a separate plain-language completion update when a reviewed feature 
   assert.match(message.text, /Production availability is not confirmed/);
   assert.match(message.html, /github.com\/alaincedro\/core\/pull\/120/);
   assert.doesNotMatch(message.text, /BIGC-UX-001/);
+});
+
+
+test("does not send a feature-completion report for unrelated merged pull requests", () => {
+  const unrelated = { action: "closed", pull_request: { number: 121, merged: true, title: "docs: update internal notes", body: "Routine documentation update.", html_url: "https://github.com/alaincedro/core/pull/121", base: { ref: "main" }, head: { ref: "docs/notes" } } };
+  assert.throws(() => buildMailCMessage(unrelated), /only accepts/);
+});
+
+test("reports why BIG C made no feature submission and gives a clear next action", () => {
+  const message = buildMailCMessage(event, { plan: { tasks: [], planner_note: "No eligible repository-only task passed the evidence and scope checks.", skipped_human_tasks: [] }, published: [] });
+  assert.match(message.text, /No new platform feature was submitted/);
+  assert.match(message.text, /evidence and scope checks/);
+  assert.match(message.text, /NEXT ACTION/);
+  assert.match(message.text, /work queue/);
 });
