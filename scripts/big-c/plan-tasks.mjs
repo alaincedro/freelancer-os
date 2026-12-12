@@ -11,7 +11,7 @@ async function read(path) {
 }
 
 async function openPullRequests() {
-  const response = await fetch("https://api.github.com/repos/" + repo + "/pulls?state=open&per_page=100", {
+  const response = await fetch("https://api.github.com/repos/" + repo + "/pulls?state=all&per_page=100", {
     headers: { accept: "application/vnd.github+json", "user-agent": "BIG-C-Autonomous-Runner" },
   });
   if (!response.ok) throw new Error("Unable to inspect open PRs (" + response.status + ").");
@@ -66,6 +66,7 @@ async function main() {
     openPullRequests(),
   ]);
   const bigCPrs = openPrs.filter((pr) => pr.state === "open" && pr.title.toLowerCase().startsWith("[big c]"));
+  const openPrsAll = openPrs.filter((pr) => pr.state === "open");
   const completedBigCPrs = openPrs.filter((pr) => pr.merged_at && pr.title.toLowerCase().startsWith("[big c]"));
   if (bigCPrs.length >= 4) {
     const message = "BIG C has reached its four-open-PR safety limit. Review/merge existing work before more autonomous tasks are started.";
