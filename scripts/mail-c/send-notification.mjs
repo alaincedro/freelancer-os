@@ -62,8 +62,9 @@ function buildRunMessage(run, progress, { from, to }) {
     if (plannerNote) lines.push("What happened: " + plannerNote);
     for (const item of pending) lines.push("", safeText(item.title, 160) || "Platform improvement", "Status: Work was selected but no review-ready change was published.");
   } else if (conclusion === "success") {
-    lines.push("No platform feature was completed or submitted for review in this run.");
-    lines.push("BIG C checked the available work and did not find a task it could safely complete without human input or approval.");
+    lines.push("No new platform feature was submitted for review in this run.");
+    const plannerNote = safeText(progress.plan?.planner_note, 700);
+    lines.push("What happened: " + (plannerNote || "BIG C checked the available work but did not identify a repository-only task it could safely complete in this run."));
   } else {
     lines.push("No completed feature is confirmed for this run. The automated execution did not finish successfully.");
   }
@@ -82,7 +83,7 @@ function buildRunMessage(run, progress, { from, to }) {
   const text = lines.join("\n");
   const html = "<h2>Core platform — work update</h2>" + lines.slice(2).map((line) => {
     if (!line) return "";
-    if (line === "HUMAN ACTIONS STILL NEEDED") return "<h3>Human actions still needed</h3>";
+    if (["OVERALL STATUS", "WHAT CHANGED", "BLOCKED — HUMAN ACTION NEEDED", "NEXT ACTION"].includes(line)) return "<h3>" + escapeHtml(line) + "</h3>";
     if (line.startsWith("Review: ")) return "<p><a href=\"" + escapeHtml(safeGithubUrl(line.slice(8))) + "\">Review feature progress</a></p>";
     if (line.startsWith("Execution details: ")) return "<p><a href=\"" + escapeHtml(safeGithubUrl(line.slice(19))) + "\">Open execution details</a></p>";
     return "<p>" + escapeHtml(line) + "</p>";
@@ -93,7 +94,7 @@ export function buildMailCMessage(event, progress = { plan: null, published: [] 
   const run = event?.workflow_run;
   if (run?.name === "BIG C Autonomous Task Runner") return buildRunMessage(run, progress, { from, to });
   const pull = event?.pull_request;
-  if (event?.action === "closed" && pull?.merged === true && pull.base?.ref === "main") {
+  if (event?.action === "closed" && pull?.merged === true && pull.base?.ref === "main" && pull.head?.ref?.startsWith("big-c/auto-") && pull.title?.startsWith("[BIG C]") && pull.body?.includes("BIG C autonomous task proposal")) {
     const title = safeText(pull.title, 240).replace(/^\[BIG C\]\s*/i, "").replace(/^BIGC-[A-Z0-9-]+:\s*/i, "") || "Platform improvement";
     const url = safeGithubUrl(pull.html_url);
     const text = ["CORE PLATFORM — FEATURE MERGED", "", title, "Status: Implementation merged into the main platform branch after review and CI.", "Production availability is not confirmed by this notification; deployment and production acceptance are separate checks.", "", "Review record: " + url].join("\n");
