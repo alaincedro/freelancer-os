@@ -47,9 +47,9 @@ function buildRunMessage(run, progress, { from, to }) {
   const subject = published.length
     ? "[Core] Platform progress: " + published.length + (published.length === 1 ? " feature" : " features") + " submitted for review"
     : "[Core] Platform work update: " + (conclusion === "success" ? "no feature completed in this run" : "execution needs attention");
-  const lines = ["CORE PLATFORM — WORK UPDATE", ""];
+  const lines = ["CORE PLATFORM — PROGRESS UPDATE", "", "Here is the latest verified update on Core.", "", "OVERALL STATUS"];
   if (published.length) {
-    lines.push("Progress made: " + published.length + (published.length === 1 ? " feature was" : " features were") + " implemented and submitted for review.");
+    lines.push(published.length + (published.length === 1 ? " feature has" : " features have") + " been implemented and submitted for review. They are not live yet.", "", "WHAT CHANGED");
     lines.push("These changes are not live yet. They still need review, passing Core CI and approval to merge.");
     for (const item of published) {
       lines.push("", safeText(item.title, 160), "Status: Implemented; review pending.");
@@ -57,7 +57,9 @@ function buildRunMessage(run, progress, { from, to }) {
       lines.push("Review: " + safeGithubUrl(item.pr_url));
     }
   } else if (pending.length) {
-    lines.push("No feature was submitted for review in this run.");
+    lines.push("No new platform feature was submitted for review in this run.");
+    const plannerNote = safeText(progress.plan?.planner_note, 700);
+    if (plannerNote) lines.push("What happened: " + plannerNote);
     for (const item of pending) lines.push("", safeText(item.title, 160) || "Platform improvement", "Status: Work was selected but no review-ready change was published.");
   } else if (conclusion === "success") {
     lines.push("No platform feature was completed or submitted for review in this run.");
@@ -66,21 +68,23 @@ function buildRunMessage(run, progress, { from, to }) {
     lines.push("No completed feature is confirmed for this run. The automated execution did not finish successfully.");
   }
   if (skipped.length) {
-    lines.push("", "HUMAN ACTIONS STILL NEEDED");
+    lines.push("", "BLOCKED — HUMAN ACTION NEEDED");
     for (const item of skipped.slice(0, 8)) {
       const task = safeText(item.queue_evidence, 240);
       const reason = safeText(item.reason, 300);
       if (task) lines.push("- " + task + (reason ? " — " + reason : ""));
     }
   }
-  lines.push("", "Execution result: " + conclusion.toUpperCase(), "Run details: " + url);
+  lines.push("", "NEXT ACTION");
+  lines.push(published.length ? "Review the submitted changes. Merge only after review and passing Core CI; deployment and production acceptance must then be verified separately." : "Keep human-only work on hold. Make the next safe, repository-only deliverable explicit in the work queue so BIG C can continue without bypassing approvals.");
+  lines.push("", "Execution result: " + conclusion.toUpperCase(), "Execution details: " + url);
   lines.push("", "A feature is only complete after its review is approved, merged and its acceptance checks are verified.");
   const text = lines.join("\n");
   const html = "<h2>Core platform — work update</h2>" + lines.slice(2).map((line) => {
     if (!line) return "";
     if (line === "HUMAN ACTIONS STILL NEEDED") return "<h3>Human actions still needed</h3>";
     if (line.startsWith("Review: ")) return "<p><a href=\"" + escapeHtml(safeGithubUrl(line.slice(8))) + "\">Review feature progress</a></p>";
-    if (line.startsWith("Run details: ")) return "<p><a href=\"" + escapeHtml(safeGithubUrl(line.slice(13))) + "\">Open execution details</a></p>";
+    if (line.startsWith("Execution details: ")) return "<p><a href=\"" + escapeHtml(safeGithubUrl(line.slice(19))) + "\">Open execution details</a></p>";
     return "<p>" + escapeHtml(line) + "</p>";
   }).join("");
   return { from, to, subject, text, html, runId: Number.isInteger(run.id) ? run.id : "unknown" };
