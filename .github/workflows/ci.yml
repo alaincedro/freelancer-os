@@ -30,6 +30,10 @@ jobs:
         run: node --test scripts/big-c/cloudflare-workers-ai.test.mjs
       - name: Test BIG C autonomous runner policy
         run: node --test scripts/big-c/agent-policy.test.mjs
+      - name: Syntax-check BIG C runtime scripts
+        run: |
+          node --check scripts/big-c-coordinator.mjs
+          for file in scripts/big-c/*.mjs; do node --check "$file"; done
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies
