@@ -57,7 +57,7 @@ The 10 December audit found that feature completeness was prioritized over coher
 
 | Priority | Accountable role | Next action | Acceptance evidence | Status |
 |---|---|---|---|---|
-| P0 | Platform Engineering + COO | Build the zero-cost-first BIG C Runner so checkpoint monitoring can continue independently of ChatGPT conversations | Scheduled/manual GitHub workflow; tested checkpoint validation; provider and executor security/cost gates documented | In progress — PR #102; checkpoint monitor implemented, AI execution not yet enabled |
+| P0 | Platform Engineering + COO | Build the zero-cost-first BIG C Runner so checkpoint monitoring and bounded AI task execution can continue independently of ChatGPT conversations | Scheduled/manual workflow, provider adapter, restricted tools, bounded runs, PR-only changes, test evidence and explicit human gates | Phase 1 complete — PR #102 merged; phase 2 in progress — Cloudflare Workers AI adapter PR #103; autonomous code executor not enabled |
 | P0 | COO | Maintain one roadmap, dependencies, task owners and decision register | Every major task has one owner, due date/timebox, dependency, acceptance test and status | Active — initial integration complete |
 | P0 | Design Director + Product Strategy | Run product-direction challenge; compare current product with at least four alternatives, including a new category | Evidence-graded decision memo; current idea can be rejected | Open — new mandate |
 | P0 | Design Director + Product Design Council | Prototype two materially different experiences for the strongest customer job | Responsive prototypes, design critique record and five-user task test | Open — depends on segment/problem evidence |

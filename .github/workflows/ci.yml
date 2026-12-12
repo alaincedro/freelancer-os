@@ -26,6 +26,8 @@ jobs:
         uses: actions/checkout@v4
       - name: Test BIG C runtime coordinator
         run: node --test scripts/big-c-coordinator.test.mjs
+      - name: Test BIG C Cloudflare provider adapter
+        run: node --test scripts/big-c/cloudflare-workers-ai.test.mjs
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies

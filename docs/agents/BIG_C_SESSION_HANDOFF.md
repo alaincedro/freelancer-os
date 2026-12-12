@@ -11,24 +11,32 @@
 - **Operating queue:** `docs/AGENT_WORK_QUEUE.md`
 - **Last verified snapshot:** 12 December 2026, 15:12 UTC. Revalidate checks and production before relying on this snapshot.
 
-## Active task checkpoint — BIGC-RUNNER-001
+## Active task checkpoint — BIGC-RUNNER-002
 
-- **Task ID:** `BIGC-RUNNER-001`.
-- **Status:** `IN_PROGRESS` — checkpoint monitor and scheduled workflow are implemented in PR #102; latest CI verification and merge remain.
-- **Branch:** `big-c/runner-foundation`.
-- **Implementation commit:** `4bfb89a8ac56043441c7600bf2310e926221a0a4`.
-- **PR:** https://github.com/alaincedro/core/pull/102.
+- **Task ID:** `BIGC-RUNNER-002`.
+- **Status:** `IN_PROGRESS` — Cloudflare Workers AI provider adapter and mocked tests are implemented in PR #103; CI verification and merge remain.
+- **Branch:** `big-c/cloudflare-ai-provider-adapter`.
+- **Implementation commit:** `960d9c918861d2ced2325b8184ff24cf26b1baa6`.
+- **PR:** https://github.com/alaincedro/core/pull/103.
 - **CI:** awaiting PR workflow run for the latest head.
-- **Scope:** scheduled/manual GitHub Actions checkpoint monitor; validates handoff fields and queue-to-PR linkage; reports state in the Actions summary. No model calls or code execution.
-- **Next action:** verify latest PR checks and the coordinator tests, fix any failures, then merge only when checks pass.
-- **Next phase:** add a replaceable model-provider adapter and a restricted executor only after the security design and genuinely free-provider availability are verified.
+- **Scope:** provider-isolated Cloudflare Workers AI chat-completions adapter using GLM-4.7-Flash by default; request validation, bounded output, response normalization and mocked tests. No real API key is used in CI.
+- **Next action:** verify provider adapter tests and full Core CI, fix any failures, then merge only when all required checks pass.
+- **Next phase:** design a restricted agent tool loop that can read/write an allowlisted set of repository files, never execute arbitrary shell commands, never receive GitHub write credentials, and only open a PR after tests run in a separate job.
+
+### Completed milestone — BIGC-RUNNER-001
+
+- **Status:** merged.
+- **PR:** https://github.com/alaincedro/core/pull/102.
+- **Merge commit:** `8819a231e2094c3d4ace91989052d662f9801b08`.
+- **PR CI:** run `48990912178` completed successfully, including the checkpoint parser tests, typecheck, Core tests, package tests, production build and performance checks.
+- **Delivered:** scheduled/manual GitHub Actions checkpoint monitor, durable handoff validation, queue-to-PR linkage and Actions run summary. This milestone does not provide autonomous AI coding.
 
 ### Paused task — DESIGN-TOKENS-001
 
 - **PR:** https://github.com/alaincedro/core/pull/101 remains open.
 - **Branch:** `big-c/semantic-design-token-foundation`.
 - **Head commit:** `5fd3f229e350e8234ac71c66545ba5e77ad54cfd`.
-- **State:** implementation CI passed previously; PR review, merge and visual/accessibility acceptance remain. Resume after BIGC-RUNNER-001 is complete.
+- **State:** implementation CI passed previously; PR review, merge and visual/accessibility acceptance remain. Resume after BIGC-RUNNER-002 is complete.
 
 ## Task-per-chat recovery protocol
 - Each ChatGPT conversation owns one active BIG C task. The task must have a stable ID, objective, acceptance criteria, branch/PR/commit, status and next action.
