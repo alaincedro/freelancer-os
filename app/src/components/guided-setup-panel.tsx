@@ -83,7 +83,7 @@ const platformQuestions: Question[] = [
   },
 ];
 
-function buildRecommendations(scope: Scope, answers: Record<string, string>): Recommendation[] {
+function buildRecommendations(scope: Scope, answers: Record<string, string>, assessment: Record<string, number>): Recommendation[] {
   if (scope === "platform") {
     return [
       {
@@ -91,7 +91,7 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>): Re
         title: "Review organization roles and access",
         reason: answers.focus === "organizations" || answers.priority === "trust"
           ? "Your answers put organization access or trust first."
-          : "Clear role boundaries are a prerequisite for safe platform-wide setup.",
+          : `${assessment.accounts || 0} accounts and ${assessment.organizations || 0} organizations currently exist; access boundaries should be reviewed before wider rollout.`,
         impact: "Review owner, admin and member permissions before changing shared settings. No permissions are changed by this recommendation.",
       },
       {
@@ -107,7 +107,7 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>): Re
       {
         key: "workflow_readiness",
         title: "Validate the connected business workflow",
-        reason: "CORE is designed around linked customer, sales, delivery and operational records.",
+        reason: "CORE is designed around linked customer, sales, delivery and operational records. Validate the existing records and workflow before adding templates or modules.",
         impact: "Check the current workflow and canonical records before recommending templates or additional modules.",
       },
     ];
@@ -118,16 +118,20 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>): Re
     recommendations.push({
       key: "customer_workflow",
       title: "Start with Leads and the Client directory",
-      reason: "Your role or primary goal involves customer relationships.",
-      impact: "Use the existing lead-to-client workflow so customer history stays connected rather than creating duplicate records.",
+      reason: assessment.clients || assessment.leads
+        ? `Your workspace already contains ${assessment.clients || 0} clients and ${assessment.leads || 0} leads.`
+        : "Your role or primary goal involves customer relationships.",
+      impact: "Review the current records first, then use the lead-to-client workflow so customer history stays connected rather than creating duplicates.",
     });
   }
   if (answers.goal === "delivery" || answers.role === "delivery" || answers.role === "operations") {
     recommendations.push({
       key: "delivery_workflow",
       title: "Set up Projects, Tasks and Milestones",
-      reason: "Your answers indicate that coordinating delivery is important.",
-      impact: "Use project-linked tasks and milestones to keep owners, due dates and delivery progress together.",
+      reason: assessment.projects || assessment.tasks
+        ? `Your workspace already contains ${assessment.projects || 0} projects and ${assessment.tasks || 0} tasks.`
+        : "Your answers indicate that coordinating delivery is important.",
+      impact: "Review existing projects and tasks before creating more. Keep owners, due dates and delivery progress connected.",
     });
   }
   if (answers.goal === "profit" || answers.role === "finance" || answers.role === "owner") {
@@ -176,13 +180,14 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>): Re
 export function GuidedSetupPanel({ scope, organizationId }: { scope: Scope; organizationId?: string }) {
   const [progress, setProgress] = useState<ProgressState>({ answers: {}, decisions: {}, step: 0 });
   const [version, setVersion] = useState<number | null>(null);
+  const [assessment, setAssessment] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
   const questions = scope === "platform" ? platformQuestions : personalQuestions;
-  const recommendations = useMemo(() => buildRecommendations(scope, progress.answers), [scope, progress.answers]);
+  const recommendations = useMemo(() => buildRecommendations(scope, progress.answers, assessment), [scope, progress.answers, assessment]);
   const isReview = progress.step >= questions.length;
   const decidedCount = recommendations.filter((item) => progress.decisions[item.key]).length;
   const complete = isReview && decidedCount === recommendations.length;
@@ -195,8 +200,9 @@ export function GuidedSetupPanel({ scope, organizationId }: { scope: Scope; orga
     setError("");
     try {
       const response = await fetch(endpoint, { credentials: "same-origin" });
-      const result = await response.json() as { error?: string; progress?: { state: ProgressState; version: number } | null };
+      const result = await response.json() as { error?: string; progress?: { state: ProgressState; version: number } | null; assessment?: Record<string, number> };
       if (!response.ok) throw new Error(result.error || "Guided Setup could not be loaded.");
+      setAssessment(result.assessment || {});
       if (result.progress) {
         const state = result.progress.state;
         setProgress({
@@ -331,6 +337,7 @@ export function GuidedSetupPanel({ scope, organizationId }: { scope: Scope; orga
             <div className="mt-6 space-y-3">
               <div>
                 <h3 className="text-base font-semibold">Recommended next steps</h3>
+                <p className="mt-1 text-xs text-[#62635F]">{scope === "platform" ? `Current platform: ${assessment.accounts || 0} accounts · ${assessment.organizations || 0} organizations.` : `Current workspace: ${assessment.clients || 0} clients · ${assessment.leads || 0} leads · ${assessment.projects || 0} projects · ${assessment.tasks || 0} tasks · ${assessment.proposals || 0} proposals · ${assessment.expenses || 0} expenses · ${assessment.products || 0} products.`}</p>
                 <p className="mt-1 text-sm text-[#62635F]">Review each recommendation. Approval records your decision only; it does not apply a setting or complete an implementation task.</p>
               </div>
               {recommendations.map((item) => (
