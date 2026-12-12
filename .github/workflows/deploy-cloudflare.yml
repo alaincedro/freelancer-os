@@ -173,11 +173,11 @@ jobs:
           # check does not replace the controlled two-account acceptance test.
           for endpoint in /api/black/overview /api/black/audit /api/black/releases; do
             for session_case in anonymous customer-cookie; do
-              cookie_args=()
               if [ "$session_case" = "customer-cookie" ]; then
-                cookie_args=(-H 'Cookie: fos_session=invalid-customer-session')
+                code="$(curl --retry 5 --retry-all-errors --retry-delay 3 -sS -o /dev/null -w '%{http_code}' -H 'Cookie: fos_session=invalid-customer-session' "$base$endpoint")"
+              else
+                code="$(curl --retry 5 --retry-all-errors --retry-delay 3 -sS -o /dev/null -w '%{http_code}' "$base$endpoint")"
               fi
-              code="$(curl --retry 5 --retry-all-errors --retry-delay 3 -sS -o /dev/null -w '%{http_code}' "${cookie_args[@]}" "$base$endpoint")"
               if [ "$code" != "404" ]; then
                 echo "::error::Black API $endpoint accepted $session_case request (HTTP $code); expected 404."
                 exit 1
