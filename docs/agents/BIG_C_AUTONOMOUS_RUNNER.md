@@ -27,7 +27,7 @@ The agent cannot edit API routes, server libraries, authentication, authorizatio
 
 ## Parallelism and workload
 
-- The planner selects at most two independent tasks per run.
+- The planner selects at most two independent tasks per batch; the continuation chain repeats until no eligible tasks remain.
 - Workers execute in parallel with a maximum of two concurrent tasks.
 - There is no arbitrary four-open-PR ceiling. Existing BIG C PRs are checked to prevent duplicate task work; every proposal remains a separate review PR.
 - It decomposes mixed tasks: completes the safe repository-only portion and records the remaining human actions. Tasks that are wholly dependent on customer interviews, consent, owner approval, external credentials, legal/financial decisions, security acceptance or production access are skipped and reported.
