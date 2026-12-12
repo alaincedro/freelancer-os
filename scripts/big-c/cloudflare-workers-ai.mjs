@@ -32,7 +32,7 @@ export function createCloudflareWorkersAIProvider({
 
   return Object.freeze({
     model,
-    async chatCompletion({ messages, tools, tool_choice = "auto", max_completion_tokens = 4096, temperature = 0.1 } = {}) {
+    async chatCompletion({ messages, tools, tool_choice = "auto", max_completion_tokens = 4096, temperature = 0.1, response_format, chat_template_kwargs = { enable_thinking: false } } = {}) {
       if (!Array.isArray(messages) || messages.length === 0) {
         throw new TypeError("At least one chat message is required.");
       }
@@ -58,6 +58,8 @@ export function createCloudflareWorkersAIProvider({
             ...(tools ? { tools, tool_choice } : {}),
             max_completion_tokens,
             temperature,
+            chat_template_kwargs,
+            ...(response_format ? { response_format } : {}),
           }),
           signal: controller.signal,
         });
