@@ -1,0 +1,32 @@
+name: BIG C Checkpoint Coordinator
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17,47 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: big-c-checkpoint-coordinator
+  cancel-in-progress: true
+
+jobs:
+  validate-checkpoint:
+    name: Validate BIG C handoff
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out project state
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test checkpoint parser
+        run: node --test scripts/big-c-coordinator.test.mjs
+      - name: Validate live handoff snapshot
+        run: node scripts/big-c-coordinator.mjs
