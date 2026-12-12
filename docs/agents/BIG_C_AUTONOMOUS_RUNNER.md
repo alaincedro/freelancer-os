@@ -1,13 +1,14 @@
 # BIG C Autonomous Runner
 
-**Status:** Restricted autonomous PR executor implemented; first live inference and end-to-end run pending.
+**Status:** Continuous event-driven execution implementation proposed; activation and first live inference pending PR merge and successful workflow run.
 **Repository:** `alaincedro/core`
 **Provider:** Cloudflare Workers AI, `@cf/zai-org/glm-4.7-flash`
 
 ## What the runner does
 
-- Runs on a schedule every four hours or by manual workflow dispatch.
-- Plans up to two independent, repository-only tasks from the work queue.
+- Starts when the runner configuration/queue/roadmap is updated on `main`, or by manual workflow dispatch. No cron schedule is used.
+- After a successful batch is published, a dedicated continuation job dispatches the next batch. The chain stops when no eligible tasks remain or a validation/provider step fails.
+- Plans up to two independent, repository-only tasks per batch. Batches continue automatically until the eligible queue is exhausted. Two workers run in parallel to control free-tier usage.
 - Runs up to two task workers in parallel.
 - Gives the model only two tools: read an allowlisted repository file and submit a structured change proposal.
 - Does not give the model shell access, network access, GitHub write credentials, deployment credentials or production access.
@@ -27,10 +28,10 @@ The agent cannot edit API routes, server libraries, authentication, authorizatio
 
 ## Parallelism and workload
 
-- The planner selects at most two independent tasks per run.
+- The planner selects at most two independent tasks per batch; the continuation chain repeats until no eligible tasks remain.
 - Workers execute in parallel with a maximum of two concurrent tasks.
-- The planner will not start new work while four BIG C PRs are open.
-- It excludes tasks that require customer interviews, consent, owner approval, external credentials, legal/financial decisions, security acceptance or production access.
+- There is no arbitrary four-open-PR ceiling. Existing BIG C PRs are checked to prevent duplicate task work; every proposal remains a separate review PR.
+- It decomposes mixed tasks: completes the safe repository-only portion and records the remaining human actions. Tasks that are wholly dependent on customer interviews, consent, owner approval, external credentials, legal/financial decisions, security acceptance or production access are skipped and reported.
 - Dependencies are not parallelized. The planner must not select a task whose acceptance depends on another unfinished task.
 - Every proposed change is a separate PR. CI and human review remain required.
 
@@ -43,7 +44,7 @@ Official references:
 - [GLM-4.7-Flash model capabilities](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/)
 - [Cloudflare function calling](https://developers.cloudflare.com/workers-ai/features/function-calling/)
 
-The workflow deliberately does **not** reuse the production deployment token. It requires separate GitHub Actions repository secrets named `BIG_C_CLOUDFLARE_ACCOUNT_ID` and `BIG_C_CLOUDFLARE_API_TOKEN`. Use the account-scoped `Workers AI Read` permission only; Cloudflare documents this permission as accepted for model inference. Do not grant Workers Scripts, D1, R2, billing or account-administration permissions. These secrets are available only to trusted planning/implementation steps and are never included in model messages, generated files, artifacts or logs. Until those dedicated secrets exist, the scheduled workflow safely reports that BIG C is paused.
+The workflow deliberately does **not** reuse the production deployment token. It requires separate GitHub Actions repository secrets named `BIG_C_CLOUDFLARE_ACCOUNT_ID` and `BIG_C_CLOUDFLARE_API_TOKEN`. Use the account-scoped `Workers AI Read` permission only; Cloudflare documents this permission as accepted for model inference. Do not grant Workers Scripts, D1, R2, billing or account-administration permissions. These secrets are available only to trusted planning/implementation steps and are never included in model messages, generated files, artifacts or logs. Until those dedicated secrets exist, the workflow safely reports that BIG C is paused.
 
 ## Security model
 
