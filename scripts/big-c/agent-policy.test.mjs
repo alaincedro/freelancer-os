@@ -11,6 +11,10 @@ const valid = {
 
 test("allows only the narrow autonomous file paths", () => {
   assert.equal(isAllowedAgentPath("docs/product/guide.md"), true);
+  assert.equal(isAllowedAgentPath("docs/AGENT_WORK_QUEUE.md"), false);
+  assert.equal(isAllowedAgentPath("docs/agents/PROJECT_CONTINUATION_AGENT.md"), false);
+  assert.equal(isAllowedAgentPath("docs/security/session-review.md"), false);
+  assert.equal(isAllowedAgentPath("docs/legal/terms.md"), false);
   assert.equal(isAllowedAgentPath("app/src/components/empty-state.tsx"), true);
   assert.equal(isAllowedAgentPath("app/src/styles.css"), true);
   assert.equal(isAllowedAgentPath("app/src/lib/accounts.server.ts"), false);
