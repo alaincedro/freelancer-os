@@ -55,7 +55,7 @@ async function main() {
   if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) {
     const message = "BIG C is paused: Cloudflare Workers AI credentials are not configured for this workflow.";
     console.log(message);
-    if (summary) await appendFile(summary, message + (skipped.length ? "\n\nSkipped human-only tasks (owner action required):\n" + skipped.map((item) => "- " + item.queue_evidence + " — " + item.reason).join("\n") : "") + "\n");
+    if (summary) await appendFile(summary, message + "\n");
     await setOutput([]);
     return;
   }
@@ -110,8 +110,12 @@ async function main() {
   const message = selected.length
     ? "BIG C selected " + selected.length + " independent task(s): " + selected.map((task) => task.task_id + " — " + task.title).join("; ")
     : "BIG C found no eligible autonomous task in the current queue. Human-only tasks or remaining approval steps must be handled separately.";
-  console.log(message);
-  if (summary) await appendFile(summary, message + "\n");
+  const humanActions = selected.flatMap((task) => (task.human_actions || []).map((action) => "- " + task.task_id + ": " + action));
+  const skippedActions = skipped.map((item) => "- " + item.queue_evidence + " — " + item.reason);
+  const humanReport = [...humanActions, ...skippedActions];
+  const report = message + (humanReport.length ? "\n\nHuman actions still required (not performed by BIG C):\n" + humanReport.join("\n") : "");
+  console.log(report);
+  if (summary) await appendFile(summary, report + "\n");
 }
 
 main().catch((error) => {
