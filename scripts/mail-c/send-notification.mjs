@@ -6,12 +6,15 @@ const DEFAULT_FROM = "CRT Core <alain@crt.rw>";
 const DEFAULT_TO = "alain@crt.rw";
 
 function safeText(value, max = 700) {
-  return typeof value === "string" ? value.replace(/[\r\n\t]+/g, " ").trim().slice(0, max) : "";
+  return typeof value === "string" ? value.replace(/[\\r\\n\\t]+/g, " ").trim().slice(0, max) : "";
 }
-function safeRunUrl(value) {
+function safeGithubUrl(value) {
   try {
     const url = new URL(value);
-    if (url.protocol === "https:" && url.hostname === "github.com" && /^\\/[^/]+\\/[^/]+\\/actions\\/runs\\/\\d+$/.test(url.pathname)) return url.toString();
+    const parts = url.pathname.split("/").filter(Boolean);
+    const isRun = parts.length === 5 && parts[2] === "actions" && parts[3] === "runs" && /^\\d+$/.test(parts[4]);
+    const isPullRequest = parts.length === 4 && parts[2] === "pull" && /^\\d+$/.test(parts[3]);
+    if (url.protocol === "https:" && url.hostname === "github.com" && parts[0] === "alaincedro" && parts[1] === "core" && (isRun || isPullRequest)) return url.toString();
   } catch { /* use the fixed repository Actions page */ }
   return "https://github.com/alaincedro/core/actions";
 }
@@ -32,37 +35,33 @@ async function readProgress(dir) {
   }
   return result;
 }
-export function buildMailCMessage(event, progress = { plan: null, published: [] }, { from = DEFAULT_FROM, to = DEFAULT_TO } = {}) {
-  const run = event?.workflow_run;
-  if (!run || run.name !== "BIG C Autonomous Task Runner") throw new TypeError("MAIL C only accepts completed BIG C Autonomous Task Runner events.");
+function buildRunMessage(run, progress, { from, to }) {
   const conclusion = safeText(run.conclusion, 40) || "unknown";
   const runNumber = Number.isInteger(run.run_number) ? run.run_number : "unknown";
-  const url = safeRunUrl(run.html_url);
+  const url = safeGithubUrl(run.html_url);
   const published = Array.isArray(progress.published) ? progress.published : [];
   const planned = Array.isArray(progress.plan?.tasks) ? progress.plan.tasks : [];
   const skipped = Array.isArray(progress.plan?.skipped_human_tasks) ? progress.plan.skipped_human_tasks : [];
   const publishedIds = new Set(published.map((item) => item.task_id));
-  const submitted = published.length;
   const pending = planned.filter((item) => !publishedIds.has(item.task_id));
-  const subject = submitted
-    ? "[Core] Platform progress: " + submitted + (submitted === 1 ? " feature" : " features") + " submitted for review"
+  const subject = published.length
+    ? "[Core] Platform progress: " + published.length + (published.length === 1 ? " feature" : " features") + " submitted for review"
     : "[Core] Platform work update: " + (conclusion === "success" ? "no feature completed in this run" : "execution needs attention");
-
   const lines = ["CORE PLATFORM — WORK UPDATE", ""];
-  if (submitted) {
-    lines.push("Progress made: " + submitted + (submitted === 1 ? " feature was" : " features were") + " implemented and submitted for review.");
+  if (published.length) {
+    lines.push("Progress made: " + published.length + (published.length === 1 ? " feature was" : " features were") + " implemented and submitted for review.");
     lines.push("These changes are not live yet. They still need review, passing Core CI and approval to merge.");
     for (const item of published) {
-      lines.push("", item.title, "Status: Implemented; review pending.");
+      lines.push("", safeText(item.title, 160), "Status: Implemented; review pending.");
       if (item.summary) lines.push("Progress: " + safeText(item.summary, 1000));
-      lines.push("Review: " + safeRunUrl(item.pr_url));
+      lines.push("Review: " + safeGithubUrl(item.pr_url));
     }
   } else if (pending.length) {
     lines.push("No feature was submitted for review in this run.");
     for (const item of pending) lines.push("", safeText(item.title, 160) || "Platform improvement", "Status: Work was selected but no review-ready change was published.");
   } else if (conclusion === "success") {
     lines.push("No platform feature was completed or submitted for review in this run.");
-    lines.push("BIG C checked the available work and did not find a task it could safely complete without human input or an approval.");
+    lines.push("BIG C checked the available work and did not find a task it could safely complete without human input or approval.");
   } else {
     lines.push("No completed feature is confirmed for this run. The automated execution did not finish successfully.");
   }
@@ -75,16 +74,29 @@ export function buildMailCMessage(event, progress = { plan: null, published: [] 
     }
   }
   lines.push("", "Execution result: " + conclusion.toUpperCase(), "Run details: " + url);
-  lines.push("", "This report describes feature progress, not code changes. A feature is only complete after its review is approved, merged and its acceptance checks are verified.");
-  const text = lines.join("\n");
+  lines.push("", "A feature is only complete after its review is approved, merged and its acceptance checks are verified.");
+  const text = lines.join("\\n");
   const html = "<h2>Core platform — work update</h2>" + lines.slice(2).map((line) => {
     if (!line) return "";
     if (line === "HUMAN ACTIONS STILL NEEDED") return "<h3>Human actions still needed</h3>";
-    if (line.startsWith("Review: ")) { const link = safeRunUrl(line.slice(8)); return "<p><a href=\"" + escapeHtml(link) + "\">Review feature progress</a></p>"; }
-    if (line.startsWith("Run details: ")) { const link = safeRunUrl(line.slice(13)); return "<p><a href=\"" + escapeHtml(link) + "\">Open execution details</a></p>"; }
+    if (line.startsWith("Review: ")) return "<p><a href=\\\"" + escapeHtml(safeGithubUrl(line.slice(8))) + "\\\">Review feature progress</a></p>";
+    if (line.startsWith("Run details: ")) return "<p><a href=\\\"" + escapeHtml(safeGithubUrl(line.slice(13))) + "\\\">Open execution details</a></p>";
     return "<p>" + escapeHtml(line) + "</p>";
   }).join("");
   return { from, to, subject, text, html, runId: Number.isInteger(run.id) ? run.id : "unknown" };
+}
+export function buildMailCMessage(event, progress = { plan: null, published: [] }, { from = DEFAULT_FROM, to = DEFAULT_TO } = {}) {
+  const run = event?.workflow_run;
+  if (run?.name === "BIG C Autonomous Task Runner") return buildRunMessage(run, progress, { from, to });
+  const pull = event?.pull_request;
+  if (event?.action === "closed" && pull?.merged === true && pull.base?.ref === "main") {
+    const title = safeText(pull.title, 240).replace(/^\\[BIG C\\]\\s*/i, "").replace(/^BIGC-[A-Z0-9-]+:\\s*/i, "") || "Platform improvement";
+    const url = safeGithubUrl(pull.html_url);
+    const text = ["CORE PLATFORM — FEATURE MERGED", "", title, "Status: Implementation merged into the main platform branch after review and CI.", "Production availability is not confirmed by this notification; deployment and production acceptance are separate checks.", "", "Review record: " + url].join("\\n");
+    const html = "<h2>Core platform — feature merged</h2><p><strong>" + escapeHtml(title) + "</strong></p><p>Implementation merged into the main platform branch after review and CI.</p><p>Production availability is not confirmed; deployment and production acceptance are separate checks.</p><p><a href=\\\"" + escapeHtml(url) + "\\\">Open feature review</a></p>";
+    return { from, to, subject: "[Core] Feature implementation merged: " + title, text, html, runId: "pr-" + pull.number };
+  }
+  throw new TypeError("MAIL C only accepts BIG C completion or merged Core pull-request events.");
 }
 export async function sendMailCNotification(event, progress, { apiKey, from = DEFAULT_FROM, to = DEFAULT_TO, fetchImpl = globalThis.fetch } = {}) {
   if (!apiKey || typeof apiKey !== "string") throw new TypeError("MAIL_C_RESEND_API_KEY is required.");
@@ -93,7 +105,7 @@ export async function sendMailCNotification(event, progress, { apiKey, from = DE
   const message = buildMailCMessage(event, progress, { from, to });
   const response = await fetchImpl(RESEND_ENDPOINT, {
     method: "POST",
-    headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json", "Idempotency-Key": "mail-c-big-c-run-" + message.runId },
+    headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json", "Idempotency-Key": "mail-c-event-" + message.runId },
     body: JSON.stringify({ from: message.from, to: [message.to], subject: message.subject, text: message.text, html: message.html }),
     signal: AbortSignal.timeout(20_000),
   });
