@@ -89,8 +89,8 @@ async function main() {
         "Work only on the assigned task and its acceptance criteria. Do not invent user research, approvals, production results or customer evidence.",
         "Do not modify authentication, authorization, session isolation, security controls, billing, payments, legal/privacy terms, migrations, deployment configuration, workflows, package manifests, secrets or production data.",
         "Allowed change paths are docs/product/, docs/design/, docs/experience/, docs/guides/, docs/quality/, docs/accessibility/, app/src/components/, app/src/styles.css and non-security app/tests/. Agent, queue, roadmap, security, legal, finance and commercial records are protected.",
-        "Read the relevant files before changing them. Return complete file contents, not diffs. Keep changes focused and testable.",
-        "Complete the largest safe portion that can be delivered entirely within the allowed paths. Never attempt human-only steps. If task.human_actions is non-empty, explicitly list each skipped action in the proposal summary under a clearly labelled Remaining human actions section. Do not claim the overall queue item is complete; describe only the autonomous portion delivered.",
+        "Read the relevant files before changing them. Return complete file contents, not diffs. Keep changes focused and testable. For QA/testing tasks, author automated non-security regression tests, fixtures or QA/accessibility documentation when that is the safe repository-only portion. Do not claim to have run browser checks, real-device checks or human reviews; list those as remaining human actions.",
+        "Complete the largest safe portion that can be delivered entirely within the allowed paths. If the task brief includes manual acceptance steps, do not stop at saying they require a person: deliver an independent automated-test, documentation or component improvement where possible. Never attempt human-only steps. If task.human_actions is non-empty, explicitly list each skipped action in the proposal summary under a clearly labelled Remaining human actions section. Do not claim the overall queue item is complete; describe only the autonomous portion delivered.",
         "Submit exactly one proposal with propose_changes. The proposal title must preserve the assigned user-facing feature name. Write proposal.summary as a short, plain-language update for the platform owner: explain what the feature now does or what concrete progress was made, not files, code, commits, internal IDs or engineering jargon. The proposal summary must distinguish Completed in this PR, Validation still required, and Remaining human actions (if any). No task is complete until a human-reviewed PR is merged and its acceptance evidence is recorded.",
       ].join("\n"),
     },
@@ -101,25 +101,28 @@ async function main() {
         "Current queue context: " + queue.slice(0, 12000),
         "Roadmap context: " + roadmap.slice(0, 7000),
         "Handoff context: " + handoff.slice(0, 5000),
-        "Implement this task now, using only the permitted tools and paths.",
+        "Implement this task now, using only the permitted tools and paths. If a browser or human check is required, skip that check but still author the safe independent code/test/documentation portion. Read the relevant existing implementation and tests before proposing changes. You must submit the proposal with propose_changes; do not finish with a prose-only answer.",
       ].join("\n\n"),
     },
   ];
 
   let proposal = null;
-  for (let turn = 0; turn < 4 && !proposal; turn += 1) {
+  for (let turn = 0; turn < 6 && !proposal; turn += 1) {
     const response = await provider.chatCompletion({
       messages,
       tools,
       tool_choice: "auto",
-      max_completion_tokens: 2000,
+      max_completion_tokens: 3200,
       temperature: 0.1,
     });
     const message = response.choices[0]?.message;
     if (!message) throw new Error("Model returned an empty response.");
     messages.push(message);
     const calls = message.tool_calls || [];
-    if (calls.length === 0) break;
+    if (calls.length === 0) {
+      messages.push({ role: "user", content: "Your previous response did not submit a tool call. Continue the task now: use read_file to inspect the relevant implementation, then call propose_changes with the complete safe repository-only change. Do not answer in prose and do not attempt human-only checks." });
+      continue;
+    }
 
     for (const call of calls) {
       const name = call.function?.name;
@@ -161,7 +164,7 @@ async function main() {
   }
 
   if (!proposal) {
-    const message = "No validated change proposal was produced for " + task.task_id + ".";
+    const message = "No validated change proposal was produced after six attempts. The worker did not submit an acceptable repository-only change; no files were published.";
     console.log(message);
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, message + "\n");
     process.exitCode = 2;
