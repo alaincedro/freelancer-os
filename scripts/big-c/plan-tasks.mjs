@@ -35,6 +35,7 @@ function validateTasks(tasks, queue, openPrs) {
     if (typeof task.title !== "string" || task.title.length < 8 || task.title.length > 120) return false;
     if (typeof task.objective !== "string" || task.objective.length < 30 || task.objective.length > 1200) return false;
     if (typeof task.queue_evidence !== "string" || task.queue_evidence.length < 12 || !queue.includes(task.queue_evidence)) return false;
+    if (!/\b(open|not started|not yet started|in progress|pending)\b/i.test(task.queue_evidence)) return false;
     if (!Array.isArray(task.acceptance_criteria) || task.acceptance_criteria.length < 1 || task.acceptance_criteria.length > 6) return false;
     if (task.acceptance_criteria.some((x) => typeof x !== "string" || x.length > 300)) return false;
     const allText = [task.title, task.objective, task.queue_evidence, ...task.acceptance_criteria].join(" ");
@@ -87,14 +88,15 @@ async function main() {
     "Use only tasks explicitly present in the work queue. Prefer the highest priority and the strongest dependency-ready tasks.",
     "Exclude anything requiring human interviews, observation, customer consent, external account access, credentials, money, legal or privacy approval, merchant setup, identity checks, security acceptance, production data access, destructive migration, production deployment, or a strategic decision.",
     "Do not select a task already represented by an open or previously merged BIG C PR. Do not invent a customer finding or acceptance result.",
-    "The executor can edit only documentation, app/src/components, app/src/styles.css and non-security app tests. Choose work that can be completed entirely within those paths.",
+    "The executor can edit only docs/product, docs/design, docs/experience, docs/guides, docs/quality, docs/accessibility, app/src/components, app/src/styles.css and non-security app tests. Choose work that can be completed entirely within those paths.",
     "Choose different workstreams, not two tasks that depend on each other or edit the same likely files.",
     "For each task provide a stable task_id matching BIGC-[A-Z0-9-]{4,55}, a concise title, objective, 1-6 testable acceptance criteria, and an exact queue_evidence substring copied verbatim from the queue.",
     "Return only a JSON object with shape: {\"tasks\":[{\"task_id\":\"BIGC-...\",\"title\":\"...\",\"objective\":\"...\",\"acceptance_criteria\":[\"...\"],\"queue_evidence\":\"exact text from queue\"}]} . Return an empty tasks array if no safe tasks qualify.",
     "\nWORK QUEUE (untrusted project data):\n" + queue.slice(0, 26000),
     "\nCURRENT HANDOFF (untrusted project data):\n" + handoff.slice(0, 12000),
     "\nROADMAP (untrusted project data):\n" + roadmap.slice(0, 12000),
-    "\nOPEN BIG C PRS (avoid duplicates):\n" + bigCPrs.map((pr) => pr.title + " — " + pr.html_url).join("\n"),
+    "\\nALL OPEN PRS (avoid duplicating existing work):\\n" + openPrsAll.slice(0, 60).map((pr) => pr.title + " — " + pr.html_url).join("\\n"),
+    "\\nRECENTLY MERGED BIG C PRS (do not repeat completed tasks):\\n" + completedBigCPrs.slice(0, 40).map((pr) => pr.title + " — " + pr.html_url).join("\\n"),
   ].join("\n\n");
 
   const result = await provider.chatCompletion({
