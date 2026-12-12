@@ -168,20 +168,34 @@ jobs:
               exit 1
             fi
           done
-          # The Black page is public shell markup; its owner data API must remain
-          # inaccessible without a verified owner session.
-          black_api_code="$(curl --retry 5 --retry-all-errors --retry-delay 3 -sS -o /dev/null -w '%{http_code}' "$base/api/black/overview")"
-          if [ "$black_api_code" != "404" ]; then
-            echo "::error::Unauthenticated Black overview returned HTTP $black_api_code; expected 404."
-            exit 1
-          fi
-          echo "Black owner-data endpoint rejects unauthenticated requests."
-          releases_api_code="$(curl --retry 5 --retry-all-errors --retry-delay 3 -sS -o /dev/null -w '%{http_code}' "$base/api/black/releases")"
-          if [ "$releases_api_code" != "404" ]; then
-            echo "::error::Unauthenticated Black release history returned HTTP $releases_api_code; expected 404."
-            exit 1
-          fi
-          echo "Black release history rejects unauthenticated reads."
+          # Black is a public shell, but every owner-data API must reject
+          # anonymous and customer-session requests. This live negative smoke
+          # check does not replace the controlled two-account acceptance test.
+          for endpoint in /api/black/overview /api/black/audit /api/black/releases; do
+            for session_case in anonymous customer-cookie; do
+              if [ "$session_case" = "customer-cookie" ]; then
+                code="$(curl --retry 5 --retry-all-errors --retry-delay 3 -sS -o /dev/null -w '%{http_code}' -H 'Cookie: fos_session=invalid-customer-session' "$base$endpoint")"
+              else
+                code="$(curl --retry 5 --retry-all-errors --retry-delay 3 -sS -o /dev/null -w '%{http_code}' "$base$endpoint")"
+              fi
+              if [ "$code" != "404" ]; then
+                echo "::error::Black API $endpoint accepted $session_case request (HTTP $code); expected 404."
+                exit 1
+              fi
+            done
+          done
+          echo "Black overview, audit and release APIs reject anonymous and customer-cookie requests."
+
+          # Cross-origin state-changing requests must be rejected before
+          # token consumption, session creation or logout logic is reached.
+          for endpoint in /api/black/magic-link /api/black/consume-link /api/black/verify-email /api/black/logout; do
+            code="$(curl --retry 5 --retry-all-errors --retry-delay 3 -sS -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://example.com' -H 'Content-Type: application/json' -d '{}' "$base$endpoint")"
+            if [ "$code" != "403" ]; then
+              echo "::error::Cross-origin Black mutation $endpoint returned HTTP $code; expected 403."
+              exit 1
+            fi
+          done
+          echo "Black sign-in, verification and logout mutations reject cross-origin requests."
           headers_file="$(mktemp)"
           trap 'rm -f "$headers_file"' EXIT
           curl --retry 5 --retry-all-errors --retry-delay 3 -fsS -D "$headers_file" -o /dev/null "$base/account"
