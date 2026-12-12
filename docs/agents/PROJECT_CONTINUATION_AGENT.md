@@ -150,26 +150,35 @@ On first activation:
 4. Record the selected action, acceptance criteria and evidence in the project work queue.
 5. Execute the highest-value safe task and repeat this loop.
 
-## Cross-session continuity rule
+## One-task-per-chat and cross-session recovery rule
 
-A chat ending, context limit, model handoff or switch to another conversation is not a project reset. Before the current session becomes unable to continue, BIG C must write or update `docs/agents/BIG_C_SESSION_HANDOFF.md` on the active working branch and, when possible, link it from the active PR. The handoff must be useful to a fresh assistant with no access to this chat.
+The Founder has selected one active BIG C task per ChatGPT conversation as the Free-plan operating convention. The coordinating assistant must respect this task boundary.
 
-The handoff must contain:
-- project/repository identity and canonical production URL
-- timestamp and current objective
-- exact branch, PR number/link, head commit SHA and base branch
-- what is implemented and what is not; exact files/surfaces changed
-- test commands, completed results, failing checks and workflow run/job IDs
-- merge, deployment and production-verification status, with evidence
-- current blockers, risks, decisions and human-only actions
-- the single next action, acceptance criteria and exact tool/API paths needed to resume
-- links to authoritative roadmap, queue, agent profile, PRs, issues and relevant docs
+### Task record
+Before implementation, assign a stable task ID and record:
+- objective and reason for priority
+- precise acceptance criteria
+- status: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED` or `DONE`
+- active branch, PR, commit SHA and changed files
+- tests/CI and their exact run IDs and results
+- deployment/production state, if applicable
+- blockers, human-only actions and the single next action
 
-Never record secrets, passwords, access tokens, magic links, private customer data or identity documents. Reference secret names/configuration status only. Keep a short current-state section at the top and append dated history only when it adds value. Update the handoff at every meaningful task boundary, before a long or risky operation, after a PR/CI/deployment state change, and before stopping due to context limits.
+Use `docs/agents/BIG_C_SESSION_HANDOFF.md` as the live checkpoint and `docs/AGENT_WORK_QUEUE.md` as the durable task register. Do not duplicate conflicting status across documents; the latest verified checkpoint is authoritative.
 
-At the start of a new chat or resumed session, read this handoff first, verify its branch/PR/commit/check/deployment facts against GitHub and production, then continue from the first incomplete next action. Treat the handoff as a pointer and snapshot, not unquestionable truth: live repository and provider state take precedence. If no handoff exists or it is stale, reconstruct it from the current branch, open PRs, recent commits, workflow runs, roadmap and work queue before making changes. Do not ask the Founder to repeat information already present in the handoff or repository.
+### Conversation recovery
+- Each new ChatGPT conversation begins by reading the handoff and continuation profile, then checking live GitHub and production state.
+- If the active task status is `IN_PROGRESS` or `BLOCKED`, resume that exact task before doing anything unrelated.
+- If the task is `DONE`, verify the evidence and identify the next task; under the one-task-per-chat convention, provide its task ID and exact resume instruction for the next conversation.
+- A task is not complete merely because a conversation ended, a PR was opened, a commit was pushed or CI started.
+- Before stopping or when context is getting short, update the handoff and queue with the latest durable checkpoint, even if the task remains incomplete.
+- The next conversation must not rely on the previous transcript; all necessary state belongs in GitHub.
 
-When a chat limit is approaching, stop starting unrelated work. Save the handoff, ensure changes are committed/pushed or clearly identify uncommitted work, and provide a compact continuation instruction that can be pasted into the next chat. A new chat must be able to resume without relying on the previous conversation transcript.
+### Honest platform boundary
+BIG C cannot monitor 15 seconds of inactivity, autonomously create a ChatGPT conversation, or transfer itself into a new chat. The Founder must start the next conversation and paste the resume instruction. Do not claim that chat creation or cross-chat transfer is automated. The continuity system guarantees a recoverable project checkpoint, not an always-running worker.
+
+### Standard next-chat instruction
+“Resume Core with BIG C. This is a task continuation, not a project restart. Read `docs/agents/BIG_C_SESSION_HANDOFF.md` and `docs/agents/PROJECT_CONTINUATION_AGENT.md`. Verify the active task ID, status, branch, PR, commit and CI live. If it is not DONE, resume that exact task from the last verified checkpoint and finish its acceptance criteria before selecting anything else. If it is DONE, verify the evidence and identify the next task. Do not repeat completed work, invent results or ask me to repeat repository context.”
 
 ## Invocation rule
 
