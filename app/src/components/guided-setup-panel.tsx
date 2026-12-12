@@ -9,6 +9,7 @@ type ProgressState = {
 };
 type Question = { id: string; title: string; help: string; options: { value: string; label: string }[] };
 type Recommendation = { key: string; title: string; reason: string; impact: string };
+type SetupEvent = { eventType: string; recommendationKey: string | null; createdAt: string };
 
 const personalQuestions: Question[] = [
   {
@@ -181,6 +182,7 @@ export function GuidedSetupPanel({ scope, organizationId }: { scope: Scope; orga
   const [progress, setProgress] = useState<ProgressState>({ answers: {}, decisions: {}, step: 0 });
   const [version, setVersion] = useState<number | null>(null);
   const [assessment, setAssessment] = useState<Record<string, number>>({});
+  const [events, setEvents] = useState<SetupEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -200,9 +202,10 @@ export function GuidedSetupPanel({ scope, organizationId }: { scope: Scope; orga
     setError("");
     try {
       const response = await fetch(endpoint, { credentials: "same-origin" });
-      const result = await response.json() as { error?: string; progress?: { state: ProgressState; version: number } | null; assessment?: Record<string, number> };
+      const result = await response.json() as { error?: string; progress?: { state: ProgressState; version: number } | null; assessment?: Record<string, number>; events?: SetupEvent[] };
       if (!response.ok) throw new Error(result.error || "Guided Setup could not be loaded.");
       setAssessment(result.assessment || {});
+      setEvents(Array.isArray(result.events) ? result.events : []);
       if (result.progress) {
         const state = result.progress.state;
         setProgress({
@@ -374,6 +377,19 @@ export function GuidedSetupPanel({ scope, organizationId }: { scope: Scope; orga
             </div>
           )}
 
+          {events.length > 0 && (
+            <div className="mt-6 border-t border-[#EEF1ED] pt-4">
+              <h3 className="text-xs font-semibold text-[#30332F]">Recent setup decisions</h3>
+              <ul className="mt-2 space-y-2">
+                {events.map((event, index) => (
+                  <li key={event.eventType + event.createdAt + index} className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#62635F]">
+                    <span>{event.eventType.replaceAll("_", " ")}{event.recommendationKey ? " · " + event.recommendationKey.replaceAll("_", " ") : ""}</span>
+                    <time>{new Date(event.createdAt.replace(" ", "T") + (event.createdAt.includes("Z") ? "" : "Z")).toLocaleString()}</time>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {notice && <p role="status" aria-live="polite" className="mt-4 text-xs text-[#047857]">{notice}</p>}
           {error && <p role="alert" className="mt-4 text-xs text-[#9B4545]">{error}</p>}
         </>}
