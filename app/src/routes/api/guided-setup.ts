@@ -40,6 +40,9 @@ export const Route = createFileRoute("/api/guided-setup")({
               database.prepare("SELECT COUNT(*) AS count FROM users WHERE plan!='demo'").first<{ count: number }>(),
               database.prepare("SELECT COUNT(*) AS count FROM organizations").first<{ count: number }>(),
             ]);
+            const events = await database.prepare(
+              "SELECT event_type AS eventType,recommendation_key AS recommendationKey,created_at AS createdAt FROM guided_setup_events WHERE scope='platform' AND actor_user_id=? ORDER BY created_at DESC,id DESC LIMIT 10",
+            ).bind(user.id).all<{ eventType: string; recommendationKey: string | null; createdAt: string }>();
             return json({
               scope,
               progress: row ? { ...row, state: JSON.parse(row.state) } : null,
@@ -47,6 +50,7 @@ export const Route = createFileRoute("/api/guided-setup")({
                 accounts: accounts?.count ?? 0,
                 organizations: organizations?.count ?? 0,
               },
+              events: events.results ?? [],
             });
           }
 
@@ -72,6 +76,9 @@ export const Route = createFileRoute("/api/guided-setup")({
             const parsed: unknown = JSON.parse(workspace.data_json);
             if (validObject(parsed)) workspaceData = parsed;
           }
+          const events = await database.prepare(
+            "SELECT event_type AS eventType,recommendation_key AS recommendationKey,created_at AS createdAt FROM guided_setup_events WHERE scope='personal' AND actor_user_id=? AND organization_id=? ORDER BY created_at DESC,id DESC LIMIT 10",
+          ).bind(user.id, organizationId).all<{ eventType: string; recommendationKey: string | null; createdAt: string }>();
           return json({
             scope,
             progress: row ? { ...row, state: JSON.parse(row.state) } : null,
@@ -84,6 +91,7 @@ export const Route = createFileRoute("/api/guided-setup")({
               expenses: recordCount(workspaceData, "expenses"),
               products: recordCount(workspaceData, "digitalProducts"),
             },
+            events: events.results ?? [],
           });
         } catch (error) {
           console.error("Guided Setup progress could not be read", error);
