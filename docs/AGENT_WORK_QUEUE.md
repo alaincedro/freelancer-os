@@ -1,6 +1,6 @@
 # Core — Internal Agent Work Queue
 
-**Named continuation agent:** BIG C. Its operating profile is `docs/agents/PROJECT_CONTINUATION_AGENT.md`; its cross-chat state protocol is `docs/agents/BIG_C_SESSION_HANDOFF.md`. Each ChatGPT conversation owns one task. A new chat must read the handoff, verify live GitHub/production state and resume the same task if it is not DONE. Before a chat ends or context is exhausted, record the exact checkpoint. The user starts the next chat; BIG C cannot create or transfer into one itself. BIG C is invoked by the coordinating assistant; it is not a background process unless a real event trigger is separately configured and tested.
+**Named continuation agent:** BIG C. Its operating profile is `docs/agents/PROJECT_CONTINUATION_AGENT.md`; its cross-chat state protocol is `docs/agents/BIG_C_SESSION_HANDOFF.md`. The scheduled GitHub Actions runner in `docs/agents/BIG_C_AUTONOMOUS_RUNNER.md` is intended to execute eligible repository-only tasks independently of ChatGPT conversations. A new ChatGPT chat is optional for routine execution; if used, it must resume the handoff checkpoint. Human-led and approval-gated tasks remain explicitly blocked until the authorized person completes them.
 
 **Purpose:** Single operational queue for the 14-position AI-assisted leadership model. These are delegated role responsibilities, not claims of separate human employees.
 
@@ -57,7 +57,7 @@ The 10 December audit found that feature completeness was prioritized over coher
 
 | Priority | Accountable role | Next action | Acceptance evidence | Status |
 |---|---|---|---|---|
-| P0 | Platform Engineering + COO | Build the zero-cost-first BIG C Runner so checkpoint monitoring and bounded AI task execution can continue independently of ChatGPT conversations | Scheduled/manual workflow, provider adapter, restricted tools, bounded runs, PR-only changes, test evidence and explicit human gates | Phase 1 complete — PR #102 merged; phase 2 in progress — Cloudflare Workers AI adapter PR #103; autonomous code executor not enabled |
+| P0 | Platform Engineering + COO | Complete BIG C's scheduled autonomous task runner and operate the remaining repository-only backlog in parallel | Free-tier model inference; max two parallel task workers; strict file allowlist; isolated validation; separate PR publisher; CI evidence; no model write token; human gates | Phases 1–2 complete — PRs #102 and #103 merged; phase 3 implementation in PR #104 pending CI; live execution blocked until dedicated Workers AI secrets are configured |
 | P0 | COO | Maintain one roadmap, dependencies, task owners and decision register | Every major task has one owner, due date/timebox, dependency, acceptance test and status | Active — initial integration complete |
 | P0 | Design Director + Product Strategy | Run product-direction challenge; compare current product with at least four alternatives, including a new category | Evidence-graded decision memo; current idea can be rejected | Open — new mandate |
 | P0 | Design Director + Product Design Council | Prototype two materially different experiences for the strongest customer job | Responsive prototypes, design critique record and five-user task test | Open — depends on segment/problem evidence |
