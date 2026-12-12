@@ -4,14 +4,19 @@ on:
     workflows: ["BIG C Autonomous Task Runner"]
     types: [completed]
     branches: [main]
+  pull_request:
+    types: [closed]
+    branches: [main]
 permissions:
   contents: read
+  actions: read
 concurrency:
-  group: mail-c-big-c-${{ github.event.workflow_run.id }}
+  group: mail-c-event-${{ github.event.workflow_run.id || format('pr-{0}', github.event.pull_request.number) }}
   cancel-in-progress: false
 jobs:
   notify-owner:
-    name: Email BIG C execution result
+    if: github.event_name == 'workflow_run' || (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
+    name: Email platform feature progress
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -23,9 +28,21 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Download BIG C task and feature progress
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: big-c-*
+          merge-multiple: true
+          path: mail-c-artifacts
+          if-no-artifact-found: warn
       - name: Send verified project notification
         env:
           MAIL_C_RESEND_API_KEY: ${{ secrets.MAIL_C_RESEND_API_KEY }}
           MAIL_C_EVENT_PATH: ${{ github.event_path }}
+          MAIL_C_ARTIFACTS_DIR: mail-c-artifacts
         run: |
           node -e "import('./scripts/mail-c/send-notification.mjs').then(m => m.runMailC())"
