@@ -2596,7 +2596,7 @@ function Workspace() {
             )}
             {section === "More" && (
               <div className="space-y-6">
-                {account && account.plan !== "demo" && activeOrganizationId && <GuidedSetupPanel scope="personal" organizationId={activeOrganizationId} />}
+                {account && account.plan !== "demo" && activeOrganizationId && <GuidedSetupPanel scope="personal" organizationId={activeOrganizationId} onNavigate={(target) => setSection(target)} />}
                 <div className="mb-7 max-w-2xl">
                   <p className="text-xs font-semibold uppercase tracking-[.18em] text-[#059669]">TOOLS WHEN YOU NEED THEM</p>
                   <h2 className="mt-2 text-3xl font-semibold tracking-tight">Everything else, out of your way.</h2>
