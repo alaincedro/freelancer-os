@@ -229,7 +229,7 @@ export const Route = createFileRoute("/api/guided-setup")({
             if (row) previousState = JSON.parse(row.state);
             updateStatement = expectedVersion === null
               ? database.prepare(
-                  "INSERT INTO platform_guided_setup (owner_user_id,state_json,status,version,updated_at) VALUES (?,?,?,1,datetime('now'))",
+                  "INSERT INTO platform_guided_setup (owner_user_id,state_json,status,version,updated_at) VALUES (?,?,?,1,datetime('now')) ON CONFLICT(owner_user_id) DO NOTHING",
                 ).bind(actorId, serialized, status)
               : database.prepare(
                   "UPDATE platform_guided_setup SET state_json=?,status=?,version=version+1,updated_at=datetime('now') WHERE owner_user_id=? AND version=?",
@@ -253,7 +253,7 @@ export const Route = createFileRoute("/api/guided-setup")({
             if (row) previousState = JSON.parse(row.state);
             updateStatement = expectedVersion === null
               ? database.prepare(
-                  "INSERT INTO personal_guided_setup (user_id,organization_id,state_json,status,version,updated_at) VALUES (?,?,?,?,1,datetime('now'))",
+                  "INSERT INTO personal_guided_setup (user_id,organization_id,state_json,status,version,updated_at) VALUES (?,?,?,?,1,datetime('now')) ON CONFLICT(user_id,organization_id) DO NOTHING",
                 ).bind(actorId, organizationId, serialized, status)
               : database.prepare(
                   "UPDATE personal_guided_setup SET state_json=?,status=?,version=version+1,updated_at=datetime('now') WHERE user_id=? AND organization_id=? AND version=?",
