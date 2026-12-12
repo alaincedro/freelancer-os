@@ -313,7 +313,7 @@ export function GuidedSetupPanel({ scope, organizationId }: { scope: Scope; orga
                       name={scope + "-" + currentQuestion.id}
                       value={option.value}
                       checked={progress.answers[currentQuestion.id] === option.value}
-                      onChange={() => setProgress((current) => ({ ...current, answers: { ...current.answers, [currentQuestion.id]: option.value } }))}
+                      onChange={() => setProgress((current) => ({ ...current, answers: { ...current.answers, [currentQuestion.id]: option.value }, decisions: current.answers[currentQuestion.id] === option.value ? current.decisions : {} }))}
                     />
                     <span>{option.label}</span>
                   </label>
