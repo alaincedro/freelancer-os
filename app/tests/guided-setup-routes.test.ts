@@ -30,7 +30,7 @@ test("Guided Setup writes progress and its audit event in one version-checked ba
   assert.match(code, /function deriveEvent/);
   assert.match(code, /database\.batch\(\[updateStatement, eventStatement\]\)/);
   assert.match(code, /WHERE changes\(\) > 0/);
-  assert.match(code, /results\[0\]?.meta?.changes/);
+  assert.match(code, /results\[0\]\?\.meta\?\.changes/);
 });
 
 test("Guided Setup does not trust client completion status or arbitrary decision events", () => {
