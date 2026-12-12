@@ -41,5 +41,7 @@ test("rejects oversized, duplicate and empty proposals", () => {
 
 test("flags tasks that need human evidence or approval", () => {
   assert.equal(isHumanGatedTask("Complete 15 customer interviews"), true);
+  assert.equal(isHumanGatedTask("Run five-user usability testing"), true);
+  assert.equal(isHumanGatedTask("Complete customer validation"), true);
   assert.equal(isHumanGatedTask("Implement a reusable empty state component"), false);
 });
