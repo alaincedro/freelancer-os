@@ -11,17 +11,24 @@
 - **Operating queue:** `docs/AGENT_WORK_QUEUE.md`
 - **Last verified snapshot:** 12 December 2026, 15:12 UTC. Revalidate checks and production before relying on this snapshot.
 
-## Active task checkpoint — PR #101
-- **Task ID:** `DESIGN-TOKENS-001`.
-- **Status:** `IN_PROGRESS` — implementation and PR CI are complete; review, merge and post-merge verification remain.
+## Active task checkpoint — BIGC-RUNNER-001
+
+- **Task ID:** `BIGC-RUNNER-001`.
+- **Status:** `IN_PROGRESS` — checkpoint monitor and scheduled workflow are implemented in PR #102; CI verification and merge remain.
+- **Branch:** `big-c/runner-foundation`.
+- **Head commit:** `7778b6ac641c6de66b745e0a7dc3c3476f727300`.
+- **PR:** https://github.com/alaincedro/core/pull/102.
+- **CI:** awaiting PR workflow run for the latest head.
+- **Scope:** scheduled/manual GitHub Actions checkpoint monitor; validates handoff fields and queue-to-PR linkage; reports state in the Actions summary. No model calls or code execution.
+- **Next action:** verify latest PR checks and the coordinator tests, fix any failures, then merge only when checks pass.
+- **Next phase:** add a replaceable model-provider adapter and a restricted executor only after the security design and genuinely free-provider availability are verified.
+
+### Paused task — DESIGN-TOKENS-001
+
+- **PR:** https://github.com/alaincedro/core/pull/101 remains open.
 - **Branch:** `big-c/semantic-design-token-foundation`.
 - **Head commit:** `5fd3f229e350e8234ac71c66545ba5e77ad54cfd`.
-- **PR:** https://github.com/alaincedro/core/pull/101.
-- **CI:** PR run `48989364913` completed successfully: https://github.com/alaincedro/core/actions/runs/48989364913.
-- **Current base:** PR #101 was opened against main `46a5d2b`; main has since advanced to `044558c6d55365ddd353d59c13d27e1d4b264a41` with the task-per-chat continuity docs. Recheck mergeability and required checks against current main before merging.
-- **Scope:** additive semantic light/dark color roles, spacing, radii, shadows, typography, line-height and motion tokens in `app/src/styles.css`; no mass migration of existing components.
-- **Not yet done:** PR merge, production deployment, rendered visual/accessibility review and component migration.
-- **Next action:** inspect all PR checks and diff, merge only if the branch is current and required checks pass; then continue the measured design-system migration.
+- **State:** implementation CI passed previously; PR review, merge and visual/accessibility acceptance remain. Resume after BIGC-RUNNER-001 is complete.
 
 ## Task-per-chat recovery protocol
 - Each ChatGPT conversation owns one active BIG C task. The task must have a stable ID, objective, acceptance criteria, branch/PR/commit, status and next action.
