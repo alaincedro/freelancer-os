@@ -18,7 +18,7 @@
 ## File-scope policy
 
 Autonomous writes are restricted to:
-- `docs/**` (excluding paths named for secrets, credentials, private data or customer data)
+- `docs/product/**`, `docs/design/**`, `docs/experience/**`, `docs/guides/**`, `docs/quality/**` and `docs/accessibility/**` only; agent, queue, roadmap, security, legal, finance, commercial and research records are protected
 - `app/src/components/**`
 - `app/src/styles.css`
 - `app/tests/**`, excluding authentication, Black, billing, payment, session and security tests
