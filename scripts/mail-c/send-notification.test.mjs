@@ -54,7 +54,7 @@ test("sends only to the fixed CRT address and uses a run idempotency key", async
     },
   });
   assert.equal(request.url, "https://api.resend.com/emails");
-  assert.equal(request.options.headers["Idempotency-Key"], "mail-c-big-c-run-987654");
+  assert.equal(request.options.headers["Idempotency-Key"], "mail-c-event-987654");
   const body = JSON.parse(request.options.body);
   assert.deepEqual(body.to, ["alain@crt.rw"]);
   assert.equal(body.from, "CRT Core <alain@crt.rw>");
