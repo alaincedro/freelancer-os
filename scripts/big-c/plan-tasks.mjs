@@ -39,7 +39,7 @@ function validateTasks(tasks, queue, openPrs) {
     if (/\bPR\s*#?\d+\b/i.test(evidenceRow)) return false;
     if (!Array.isArray(task.acceptance_criteria) || task.acceptance_criteria.length < 1 || task.acceptance_criteria.length > 6) return false;
     if (task.acceptance_criteria.some((x) => typeof x !== "string" || x.length > 300)) return false;
-    const allText = [task.title, task.objective, task.queue_evidence, ...task.acceptance_criteria].join(" ");
+    if (task.human_actions !== undefined && (!Array.isArray(task.human_actions) || task.human_actions.length > 8 || task.human_actions.some((x) => typeof x !== "string" || x.length > 300))) return false;
     if (existing.has(("[big c] " + task.task_id + ": " + task.title).toLowerCase())) return false;
     if (openPrs.some((pr) => pr.title.toLowerCase().includes(task.task_id.toLowerCase()))) return false;
     return true;
@@ -55,7 +55,7 @@ async function main() {
   if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) {
     const message = "BIG C is paused: Cloudflare Workers AI credentials are not configured for this workflow.";
     console.log(message);
-    if (summary) await appendFile(summary, message + "\n");
+    if (summary) await appendFile(summary, message + (skipped.length ? "\n\nSkipped human-only tasks (owner action required):\n" + skipped.map((item) => "- " + item.queue_evidence + " — " + item.reason).join("\n") : "") + "\n");
     await setOutput([]);
     return;
   }
@@ -83,7 +83,7 @@ async function main() {
     "The executor can edit only docs/product, docs/design, docs/experience, docs/guides, docs/quality, docs/accessibility, app/src/components, app/src/styles.css and non-security app tests. Choose work that can be completed entirely within those paths.",
     "Choose different workstreams, not two tasks that depend on each other or edit the same likely files.",
     "For each task provide a stable task_id matching BIGC-[A-Z0-9-]{4,55}, a concise title, objective limited to the autonomous portion, 1-6 testable acceptance criteria limited to that portion, an exact queue_evidence substring copied verbatim from the queue, and human_actions (an array of remaining human-only steps, empty when none). Never put a human-only step in acceptance_criteria for the autonomous subtask.",
-    "Return only a JSON object with shape: {\"tasks\":[{\"task_id\":\"BIGC-...\",\"title\":\"...\",\"objective\":\"...\",\"acceptance_criteria\":[\"...\"],\"queue_evidence\":\"exact text from queue\"}]} . Return an empty tasks array if no safe tasks qualify.",
+    "Return only a JSON object with shape: {\"tasks\":[{\"task_id\":\"BIGC-...\",\"title\":\"...\",\"objective\":\"...\",\"acceptance_criteria\":[\"...\"],\"queue_evidence\":\"exact text from queue\",\"human_actions\":[\"remaining human-only step\"]}],\"skipped_human_tasks\":[{\"queue_evidence\":\"exact text from queue\",\"reason\":\"why no autonomous portion exists\"}]}. Return empty arrays when appropriate.",
     "\nWORK QUEUE (untrusted project data):\n" + queue.slice(0, 26000),
     "\nCURRENT HANDOFF (untrusted project data):\n" + handoff.slice(0, 12000),
     "\nROADMAP (untrusted project data):\n" + roadmap.slice(0, 12000),
@@ -104,7 +104,8 @@ async function main() {
   const parsed = parseJson(content);
   const tasks = validateTasks(parsed.tasks, queue, [...openPrsAll, ...completedBigCPrs]);
   const selected = tasks;
-  await writeFile("big-c-task-plan.json", JSON.stringify({ tasks: selected }, null, 2));
+  const skipped = Array.isArray(parsed.skipped_human_tasks) ? parsed.skipped_human_tasks.filter((item) => item && typeof item.queue_evidence === "string" && queue.includes(item.queue_evidence) && typeof item.reason === "string").slice(0, 30) : [];
+  await writeFile("big-c-task-plan.json", JSON.stringify({ tasks: selected, skipped_human_tasks: skipped }, null, 2));
   await setOutput(selected);
   const message = selected.length
     ? "BIG C selected " + selected.length + " independent task(s): " + selected.map((task) => task.task_id + " — " + task.title).join("; ")
