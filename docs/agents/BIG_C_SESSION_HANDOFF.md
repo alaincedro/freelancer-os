@@ -54,6 +54,13 @@
 ### Repository housekeeping
 - **PR #1:** closed as superseded. The current `.github/workflows/ci.yml` on `main` provides the maintained typecheck, Core tests, workspace package tests, production build and performance-budget checks.
 
+### PR #100 — BIG C handoff refresh
+- **Status:** merged to `main`.
+- **PR:** https://github.com/alaincedro/core/pull/100
+- **Merge commit / current main SHA at merge:** `c0d2a0e5f31ce89f7ee5991d597aa446119f4cf9`.
+- **CI:** main run `48986932372` (run #327) completed successfully.
+- **Scope:** refreshed this handoff with the PR #99 token-scope fix and the deployment #118 evidence.
+
 ### PR #99 — Black verification token scope
 - **Status:** merged to `main`.
 - **PR:** https://github.com/alaincedro/core/pull/99
@@ -68,12 +75,12 @@
 - Do not mark session isolation fully accepted until this human-run test passes. Do not request or store passwords, cookies, magic links or session tokens in chat.
 
 ### Production release status
-- **Current main SHA:** `71de2fa97d8e166577a4db2ef6145b6c01809dbf`.
-- **Core CI:** PR run `48983078583`, main push run `48983767970`, and PR #99/main runs `48984293349` / `48984391142` completed successfully.
-- **Cloudflare deploy:** run `48983177856` (run #117) completed successfully, including deployment, production endpoint checks, Lighthouse and signed release reporting. After PR #99, run `48984391146` (run #118) deployed the token-scope fix and passed production endpoint verification; Lighthouse and final signed release recording were still running at the last check.
+- **Current main SHA:** `c0d2a0e5f31ce89f7ee5991d597aa446119f4cf9`.
+- **Core CI:** PR #99/main runs `48984293349` / `48984391142`, PR #100 run `48984614624`, and main run `48986932372` (run #327) completed successfully.
+- **Cloudflare deploy:** run `48983177856` (run #117) completed successfully, including deployment, production endpoint checks, Lighthouse and signed release reporting. After PR #99, run `48984391146` (run #118) deployed the token-scope fix and completed successfully.
 - A direct HTTP/DNS probe from this execution environment could not resolve `core.crt.rw`; this is an environment limitation, not evidence of an outage. GitHub Actions successfully reached production and verified the live endpoints.
 
-**Next action:** complete the controlled valid-session test using the acceptance guide. If the result is clean, record the evidence in the work queue and move to the next P0 acceptance gate. If any customer-only session reaches a Black data API or a Black-only session authenticates a customer API, stop and treat it as a security incident.
+**Next action:** complete the controlled valid-session test using the acceptance guide. This requires the authorized owner and a dedicated customer test account in separate browser profiles; do not request or store credentials or session values in chat. If the result is clean, record the evidence in the work queue and move to the next P0 acceptance gate. If any customer-only session reaches a Black data API or a Black-only session authenticates a customer API, stop and treat it as a security incident.
 
 ## Current known production/security boundaries
 - Black and customer sessions use separate cookies: `core_black_session` and `fos_session`.
