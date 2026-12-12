@@ -11,32 +11,41 @@
 - **Operating queue:** `docs/AGENT_WORK_QUEUE.md`
 - **Last verified snapshot:** 12 December 2026, 15:12 UTC. Revalidate checks and production before relying on this snapshot.
 
-## Active task checkpoint — BIGC-RUNNER-002
+## Active task checkpoint — BIGC-RUNNER-003
 
-- **Task ID:** `BIGC-RUNNER-002`.
-- **Status:** `IN_PROGRESS` — Cloudflare Workers AI provider adapter and mocked tests are implemented in PR #103; CI verification and merge remain.
-- **Branch:** `big-c/cloudflare-ai-provider-adapter`.
-- **Implementation commit:** `960d9c918861d2ced2325b8184ff24cf26b1baa6`.
-- **PR:** https://github.com/alaincedro/core/pull/103.
-- **CI:** awaiting PR workflow run for the latest head.
-- **Scope:** provider-isolated Cloudflare Workers AI chat-completions adapter using GLM-4.7-Flash by default; request validation, bounded output, response normalization and mocked tests. No real API key is used in CI.
-- **Next action:** verify provider adapter tests and full Core CI, fix any failures, then merge only when all required checks pass.
-- **Next phase:** design a restricted agent tool loop that can read/write an allowlisted set of repository files, never execute arbitrary shell commands, never receive GitHub write credentials, and only open a PR after tests run in a separate job.
+- **Task ID:** `BIGC-RUNNER-003`.
+- **Status:** `IN_PROGRESS` — restricted parallel task planner, model worker, isolated proposal validation and PR-only publisher are implemented in PR #104; CI and live workflow verification remain.
+- **Branch:** `big-c/autonomous-executor-foundation`.
+- **Implementation commit:** `d5f830f76603b975ba53e67bc224540a86c296bd`.
+- **PR:** pending creation after static review of the workflow and test integration.
+- **Scope:** schedule-driven GitHub Actions agent. Planner selects up to two independent repository-only tasks; workers run in parallel; model can only read allowlisted files and submit structured proposals; a separate validation job applies and tests proposals; a separate publisher creates review PRs.
+- **Safety boundaries:** no model shell/network/GitHub write token; no auth, session, billing, payment, migrations, server API, workflow or deployment edits; no auto-merge or auto-deploy; maximum two workers and four open BIG C PRs.
+- **Credential blocker:** the workflow requires dedicated GitHub Actions repository secrets `BIG_C_CLOUDFLARE_ACCOUNT_ID` and `BIG_C_CLOUDFLARE_API_TOKEN`. Do not reuse the production deployment token. The authorized account owner must configure a narrowly scoped Workers AI inference token. Until then, the schedule safely pauses.
+- **Next action:** complete static review, run the new policy tests in Core CI, open PR #104, verify full CI and workflow syntax. Then run a controlled end-to-end test after the dedicated secrets are configured.
+- **Acceptance:** two independent task proposals can run in parallel; only allowlisted files pass validation; tests run without AI or GitHub write credentials; publishing creates separate PRs; open PR cap and human approval boundaries work; no direct main writes or production deployment.
 
 ### Completed milestone — BIGC-RUNNER-001
 
 - **Status:** merged.
 - **PR:** https://github.com/alaincedro/core/pull/102.
 - **Merge commit:** `8819a231e2094c3d4ace91989052d662f9801b08`.
-- **PR CI:** run `48990912178` completed successfully, including the checkpoint parser tests, typecheck, Core tests, package tests, production build and performance checks.
-- **Delivered:** scheduled/manual GitHub Actions checkpoint monitor, durable handoff validation, queue-to-PR linkage and Actions run summary. This milestone does not provide autonomous AI coding.
+- **PR CI:** run `48990912178` completed successfully.
+- **Delivered:** scheduled/manual checkpoint monitor and durable task-state reporting.
+
+### Completed milestone — BIGC-RUNNER-002
+
+- **Status:** merged.
+- **PR:** https://github.com/alaincedro/core/pull/103.
+- **Merge commit:** `ebece1bcac1aa06b7c744820dfd4c6af870c2ece`.
+- **PR CI:** run `48991149991` completed successfully.
+- **Delivered:** Cloudflare Workers AI chat-completions adapter using `@cf/zai-org/glm-4.7-flash`, with mocked request/error tests. No live inference has been performed.
 
 ### Paused task — DESIGN-TOKENS-001
 
 - **PR:** https://github.com/alaincedro/core/pull/101 remains open.
 - **Branch:** `big-c/semantic-design-token-foundation`.
 - **Head commit:** `5fd3f229e350e8234ac71c66545ba5e77ad54cfd`.
-- **State:** implementation CI passed previously; PR review, merge and visual/accessibility acceptance remain. Resume after BIGC-RUNNER-002 is complete.
+- **State:** implementation CI passed previously; review, merge and visual/accessibility acceptance remain. The autonomous planner must not duplicate this existing PR.
 
 ## Task-per-chat recovery protocol
 - Each ChatGPT conversation owns one active BIG C task. The task must have a stable ID, objective, acceptance criteria, branch/PR/commit, status and next action.
@@ -44,7 +53,7 @@
 - Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
 - A task is `DONE` only when its acceptance criteria and required evidence are satisfied. A PR being opened or code being committed is not enough.
 - If a conversation ends while the task is not `DONE`, the next conversation must resume that same task first. Do not select a new task, redo completed steps, or treat the previous chat ending as task completion.
-- The user starts the next chat and sends the standard resume instruction below. BIG C cannot independently detect inactivity, create a ChatGPT conversation, or transfer execution to it.
+- The scheduled GitHub Actions runner continues eligible repository-only tasks independently. A new ChatGPT conversation is optional for routine repository execution; if one is used, it must resume the recorded active checkpoint. BIG C cannot create or transfer ChatGPT conversations.
 - After the active task reaches `DONE`, record its evidence, close its checkpoint, and select the next highest-priority task. That next task belongs in the next conversation under the one-task-per-chat convention.
 
 ## Resume protocol
