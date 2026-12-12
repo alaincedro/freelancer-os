@@ -76,7 +76,7 @@ test("reports no completed feature honestly when no eligible work was available"
     published: [],
   });
   assert.match(message.subject, /no feature completed/);
-  assert.match(message.text, /No platform feature was completed/);
+  assert.match(message.text, /No new platform feature was submitted/);
   assert.match(message.text, /customer interviews/i);
   assert.doesNotMatch(message.text, /BIGC-/);
 });
