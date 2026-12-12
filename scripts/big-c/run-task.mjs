@@ -91,7 +91,7 @@ async function main() {
         "Allowed change paths are docs/product/, docs/design/, docs/experience/, docs/guides/, docs/quality/, docs/accessibility/, app/src/components/, app/src/styles.css and non-security app/tests/. Agent, queue, roadmap, security, legal, finance and commercial records are protected.",
         "Read the relevant files before changing them. Return complete file contents, not diffs. Keep changes focused and testable.",
         "Complete the largest safe portion that can be delivered entirely within the allowed paths. Never attempt human-only steps. If task.human_actions is non-empty, explicitly list each skipped action in the proposal summary under a clearly labelled Remaining human actions section. Do not claim the overall queue item is complete; describe only the autonomous portion delivered.",
-        "Submit exactly one proposal with propose_changes. The proposal summary must distinguish Completed in this PR, Validation still required, and Remaining human actions (if any). No task is complete until a human-reviewed PR is merged and its acceptance evidence is recorded.",
+        "Submit exactly one proposal with propose_changes. The proposal title must preserve the assigned user-facing feature name. Write proposal.summary as a short, plain-language update for the platform owner: explain what the feature now does or what concrete progress was made, not files, code, commits, internal IDs or engineering jargon. The proposal summary must distinguish Completed in this PR, Validation still required, and Remaining human actions (if any). No task is complete until a human-reviewed PR is merged and its acceptance evidence is recorded.",
       ].join("\n"),
     },
     {
