@@ -67,6 +67,66 @@
   --core-emerald-subtle: rgba(5,150,105,.12);
   --core-font-sans: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --core-font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+  /* Semantic roles: components consume roles, never raw palette names. */
+  --core-color-canvas: #F8F8F6;
+  --core-color-surface: #FFFFFF;
+  --core-color-surface-raised: #FFFFFF;
+  --core-color-surface-muted: #F0F0EC;
+  --core-color-text-primary: #090A0C;
+  --core-color-text-secondary: #62635F;
+  --core-color-text-muted: #62635F;
+  --core-color-text-inverse: #FFFFFF;
+  --core-color-border-subtle: #EEEDE8;
+  --core-color-border-default: #E2E1DC;
+  --core-color-border-strong: #B7B6AF;
+  --core-color-accent: #059669;
+  --core-color-accent-hover: #047857;
+  --core-color-accent-subtle: rgba(5,150,105,.12);
+  --core-color-focus-ring: #047857;
+  --core-color-success-text: #067647;
+  --core-color-success-bg: #ECFDF3;
+  --core-color-warning-text: #92400E;
+  --core-color-warning-bg: #FFFAEB;
+  --core-color-danger-text: #B42318;
+  --core-color-danger-bg: #FEF3F2;
+  --core-color-info-text: #175CD3;
+  --core-color-info-bg: #EFF8FF;
+
+  /* Four-point spacing scale. */
+  --core-space-1: 0.25rem;
+  --core-space-2: 0.5rem;
+  --core-space-3: 0.75rem;
+  --core-space-4: 1rem;
+  --core-space-5: 1.25rem;
+  --core-space-6: 1.5rem;
+  --core-space-8: 2rem;
+  --core-space-10: 2.5rem;
+  --core-space-12: 3rem;
+  --core-space-16: 4rem;
+
+  /* Shared shape, depth, type and motion scales. */
+  --core-radius-xs: 0.25rem;
+  --core-radius-sm: 0.375rem;
+  --core-radius-md: 0.75rem;
+  --core-radius-lg: 1rem;
+  --core-radius-xl: 1.5rem;
+  --core-radius-full: 9999px;
+  --core-shadow-sm: 0 1px 2px rgba(9,10,12,.06);
+  --core-shadow-md: 0 4px 12px rgba(9,10,12,.08);
+  --core-shadow-lg: 0 12px 32px rgba(9,10,12,.12);
+  --core-font-size-caption: 0.75rem;
+  --core-font-size-label: 0.8125rem;
+  --core-font-size-body: 0.9375rem;
+  --core-font-size-body-lg: 1rem;
+  --core-font-size-title: 1.125rem;
+  --core-font-size-heading: 1.375rem;
+  --core-font-size-display: clamp(2.25rem, 4.5vw, 3rem);
+  --core-line-height-tight: 1.2;
+  --core-line-height-normal: 1.5;
+  --core-line-height-relaxed: 1.65;
+  --core-motion-fast: 120ms;
+  --core-motion-normal: 180ms;
+  --core-motion-slow: 240ms;
   --hf-type-family-grotesk-base: "Archivo";
   --hf-type-family-primary-base: "Archivo";
   --hf-type-family-secondary-base: "Archivo";
@@ -334,6 +394,31 @@ label:has(input, select, textarea) { font-size: var(--fos-type-label); line-heig
   --fos-surface-soft: #1C1F25;
   --fos-ink: #FFFFFF;
   --fos-muted: #A5A7A2;
+
+  /* Dark-mode semantic aliases retain the same component contract. */
+  --core-color-canvas: #090A0C;
+  --core-color-surface: #14161B;
+  --core-color-surface-raised: #1C1F25;
+  --core-color-surface-muted: #20242B;
+  --core-color-text-primary: #FFFFFF;
+  --core-color-text-secondary: #C3C5C0;
+  --core-color-text-muted: #A5A7A2;
+  --core-color-text-inverse: #090A0C;
+  --core-color-border-subtle: #20232A;
+  --core-color-border-default: #343842;
+  --core-color-border-strong: #555B66;
+  --core-color-accent: #34D399;
+  --core-color-accent-hover: #6EE7B7;
+  --core-color-accent-subtle: rgba(52,211,153,.14);
+  --core-color-focus-ring: #6EE7B7;
+  --core-color-success-text: #6CE9A6;
+  --core-color-success-bg: #063B2B;
+  --core-color-warning-text: #FEC84B;
+  --core-color-warning-bg: #422006;
+  --core-color-danger-text: #FDA29B;
+  --core-color-danger-bg: #55160C;
+  --core-color-info-text: #84CAFF;
+  --core-color-info-bg: #102A56;
 }
 [data-theme="default-dark"] body { background: #090A0C; color: #FFFFFF; }
 [data-theme="default-dark"] .fos-card,
