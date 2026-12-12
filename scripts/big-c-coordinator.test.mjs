@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseCheckpoint, validateCheckpoint } from "./big-c-coordinator.mjs";
+import { parseCheckpoint, validateCheckpoint, validateQueueReference } from "./big-c-coordinator.mjs";
 
 const handoff = [
   "- **Task ID:** `DESIGN-TOKENS-001`.",
@@ -31,4 +31,10 @@ test("rejects incomplete checkpoints", () => {
 test("rejects malformed commit identifiers", () => {
   const checkpoint = parseCheckpoint(handoff.replace("5fd3f229e350e8234ac71c66545ba5e77ad54cfd", "bad-sha"));
   assert.deepEqual(validateCheckpoint(checkpoint), ["40-character commit SHA"]);
+});
+
+test("requires the active PR to appear in the work queue", () => {
+  const checkpoint = parseCheckpoint(handoff);
+  assert.equal(validateQueueReference(checkpoint, "P1 — Design tokens — PR #101"), true);
+  assert.equal(validateQueueReference(checkpoint, "P1 — Design tokens — PR #100"), false);
 });
