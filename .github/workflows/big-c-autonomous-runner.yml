@@ -1,0 +1,250 @@
+name: BIG C Autonomous Task Runner
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 1,5,9,13,17,21 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: big-c-autonomous-runner
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Select independent safe tasks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      has_tasks: ${{ steps.plan.outputs.has_tasks }}
+    steps:
+      - name: Check out project context
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Select up to two independent tasks
+        id: plan
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          BIG_C_MODEL: "@cf/zai-org/glm-4.7-flash"
+        run: node scripts/big-c/plan-tasks.mjs
+
+  implement:
+    name: Implement ${{ matrix.task_id }}
+    needs: plan
+    if: needs.plan.outputs.has_tasks == 'true'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out project context
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate a restricted change proposal
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BIG_C_MODEL: "@cf/zai-org/glm-4.7-flash"
+          BIG_C_TASK_JSON: ${{ toJson(matrix) }}
+        run: node scripts/big-c/run-task.mjs
+      - name: Upload proposal as untrusted data
+        uses: actions/upload-artifact@v4
+        with:
+          name: big-c-proposal-${{ matrix.task_id }}
+          path: proposal.json
+          if-no-files-found: error
+          retention-days: 2
+
+  validate:
+    name: Validate ${{ matrix.task_id }}
+    needs: [plan, implement]
+    if: needs.plan.outputs.has_tasks == 'true'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out trusted validation scripts
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download untrusted proposal
+        uses: actions/download-artifact@v4
+        with:
+          name: big-c-proposal-${{ matrix.task_id }}
+          path: proposal
+      - name: Validate proposal and apply in isolated workspace
+        id: apply
+        env:
+          BIG_C_TASK_ID: ${{ matrix.task_id }}
+        run: |
+          cp proposal/proposal.json proposal.json
+          node scripts/big-c/validate-and-apply.mjs
+      - name: Run BIG C policy and provider tests
+        run: node --test scripts/big-c/*.test.mjs scripts/big-c-coordinator.test.mjs
+      - name: Set up Bun
+        if: steps.apply.outputs.has_app_changes == 'true'
+        uses: oven-sh/setup-bun@v2
+      - name: Install application dependencies
+        if: steps.apply.outputs.has_app_changes == 'true'
+        working-directory: app
+        run: bun install --frozen-lockfile
+      - name: Typecheck application
+        if: steps.apply.outputs.has_app_changes == 'true'
+        working-directory: app
+        run: bun run typecheck
+      - name: Test core domain logic
+        if: steps.apply.outputs.has_app_changes == 'true'
+        working-directory: app
+        run: bun run test:core
+      - name: Test workspace packages
+        if: steps.apply.outputs.has_app_changes == 'true'
+        working-directory: app
+        run: bun run test:packages
+      - name: Build production application
+        if: steps.apply.outputs.has_app_changes == 'true'
+        working-directory: app
+        env:
+          HF_DESIGN_INSPECTOR: "1"
+        run: bun run build
+      - name: Enforce client performance budgets
+        if: steps.apply.outputs.has_app_changes == 'true'
+        working-directory: app
+        run: bun run check:performance
+      - name: Check whitespace and conflict markers
+        run: |
+          git diff --check
+          if grep -R -n -E '^(<<<<<<<|=======|>>>>>>>)' docs app/src/components app/tests 2>/dev/null; then
+            echo "::error::Conflict markers found in the proposed changes."
+            exit 1
+          fi
+      - name: Upload validated proposal
+        uses: actions/upload-artifact@v4
+        with:
+          name: big-c-validated-${{ matrix.task_id }}
+          path: proposal.json
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    name: Open review PR for ${{ matrix.task_id }}
+    needs: [plan, validate]
+    if: needs.plan.outputs.has_tasks == 'true'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Download validated proposal
+        uses: actions/download-artifact@v4
+        with:
+          name: big-c-validated-${{ matrix.task_id }}
+          path: validated
+      - name: Create isolated branch and pull request
+        uses: actions/github-script@v7
+        env:
+          BIG_C_TASK_ID: ${{ matrix.task_id }}
+          BIG_C_TASK_TITLE: ${{ matrix.title }}
+          BIG_C_TASK_OBJECTIVE: ${{ matrix.objective }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require("fs");
+            const proposal = JSON.parse(fs.readFileSync("validated/proposal.json", "utf8"));
+            const taskId = process.env.BIG_C_TASK_ID;
+            const allowed = (path) =>
+              path.startsWith("docs/") ||
+              path === "app/src/styles.css" ||
+              path.startsWith("app/src/components/") ||
+              (path.startsWith("app/tests/") && !/(auth|black|billing|payment|session|security)/i.test(path));
+            if (proposal.task_id !== taskId || !Array.isArray(proposal.files) || proposal.files.length < 1 || proposal.files.length > 6) {
+              throw new Error("Validated proposal metadata is invalid.");
+            }
+            for (const file of proposal.files) {
+              if (!file || typeof file.path !== "string" || typeof file.content !== "string" || !allowed(file.path) || file.path.includes("..") || file.path.startsWith("/")) {
+                throw new Error("Refusing an unauthorized file path: " + String(file?.path));
+              }
+              if (Buffer.byteLength(file.content, "utf8") > 40000) throw new Error("File content exceeds limit.");
+            }
+            const { owner, repo } = context.repo;
+            const base = await github.rest.git.getRef({ owner, repo, ref: "heads/main" });
+            const baseSha = base.data.object.sha;
+            const blobs = await Promise.all(proposal.files.map(async (file) => {
+              const blob = await github.rest.git.createBlob({ owner, repo, content: file.content, encoding: "utf-8" });
+              return { path: file.path, mode: "100644", type: "blob", sha: blob.data.sha };
+            }));
+            const tree = await github.rest.git.createTree({ owner, repo, base_tree: baseSha, tree: blobs });
+            const commit = await github.rest.git.createCommit({
+              owner, repo,
+              message: "feat(big-c): " + taskId + " — " + proposal.title,
+              tree: tree.data.sha,
+              parents: [baseSha],
+            });
+            const slug = taskId.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 48);
+            const ref = "refs/heads/big-c/auto-" + slug + "-" + context.runId;
+            await github.rest.git.createRef({ owner, repo, ref, sha: commit.data.sha });
+            const body = [
+              "## BIG C autonomous task proposal",
+              "",
+              "**Task:** " + taskId + " — " + proposal.title,
+              "",
+              "**Objective:** " + process.env.BIG_C_TASK_OBJECTIVE,
+              "",
+              "## Summary",
+              proposal.summary,
+              "",
+              "## Changed files",
+              ...proposal.files.map((file) => "- `" + file.path + "`"),
+              "",
+              "## Verification",
+              "- Restricted path policy passed.",
+              "- Isolated validation job passed before this PR was created.",
+              "- Full Core CI must pass on this PR.",
+              "- This PR is not auto-merged or deployed.",
+              "",
+              "Please review the implementation and acceptance criteria before merging.",
+            ].join("\n");
+            const pr = await github.rest.pulls.create({
+              owner, repo,
+              title: "[BIG C] " + taskId + ": " + proposal.title,
+              head: ref.replace("refs/heads/", ""),
+              base: "main",
+              body,
+              draft: false,
+            });
+            core.summary.addHeading("BIG C opened a review PR");
+            core.summary.addLink(pr.data.title, pr.data.html_url);
+            core.summary.addRaw("\nTask " + taskId + " is awaiting review and Core CI.\n");
+            await core.summary.write();
