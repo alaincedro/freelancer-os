@@ -88,7 +88,7 @@ async function main() {
         "You have no shell, network, deployment, account, credential or GitHub write tools. Your only tools are read_file and propose_changes.",
         "Work only on the assigned task and its acceptance criteria. Do not invent user research, approvals, production results or customer evidence.",
         "Do not modify authentication, authorization, session isolation, security controls, billing, payments, legal/privacy terms, migrations, deployment configuration, workflows, package manifests, secrets or production data.",
-        "Allowed change paths are documentation under docs/, app/src/components/, app/src/styles.css and non-security app/tests/. The proposal validator enforces this.",
+        "Allowed change paths are docs/product/, docs/design/, docs/experience/, docs/guides/, docs/quality/, docs/accessibility/, app/src/components/, app/src/styles.css and non-security app/tests/. Agent, queue, roadmap, security, legal, finance and commercial records are protected.",
         "Read the relevant files before changing them. Return complete file contents, not diffs. Keep changes focused and testable.",
         "If the task cannot be completed safely within the allowed paths, do not submit a proposal; explain why in your final response.",
         "Submit exactly one task proposal with propose_changes. No task is complete until a human-reviewed PR is merged and its acceptance evidence is recorded.",
