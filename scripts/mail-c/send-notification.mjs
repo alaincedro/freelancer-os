@@ -97,9 +97,26 @@ export function buildMailCMessage(event, progress = { plan: null, published: [] 
   if (event?.action === "closed" && pull?.merged === true && pull.base?.ref === "main" && pull.head?.ref?.startsWith("big-c/auto-") && pull.title?.startsWith("[BIG C]") && pull.body?.includes("BIG C autonomous task proposal")) {
     const title = safeText(pull.title, 240).replace(/^\[BIG C\]\s*/i, "").replace(/^BIGC-[A-Z0-9-]+:\s*/i, "") || "Platform improvement";
     const url = safeGithubUrl(pull.html_url);
-    const text = ["CORE PLATFORM — FEATURE MERGED", "", title, "Status: Implementation merged into the main platform branch after review and CI.", "Production availability is not confirmed by this notification; deployment and production acceptance are separate checks.", "", "Review record: " + url].join("\n");
-    const html = "<h2>Core platform — feature merged</h2><p><strong>" + escapeHtml(title) + "</strong></p><p>Implementation merged into the main platform branch after review and CI.</p><p>Production availability is not confirmed; deployment and production acceptance are separate checks.</p><p><a href=\"" + escapeHtml(url) + "\">Open feature review</a></p>";
-    return { from, to, subject: "[Core] Feature implementation merged: " + title, text, html, runId: "pr-" + pull.number };
+    const summarySection = pull.body.match(/## Summary\s*([\s\S]*?)(?=\n## |$)/i)?.[1] || "";
+    const summary = safeText(summarySection.replace(/^\s*[-*]\s*/gm, "").replace(/BIGC-[A-Z0-9-]+/g, ""), 900);
+    const text = [
+      "CORE PLATFORM — PROGRESS UPDATE", "",
+      "OVERALL STATUS",
+      title + " has been merged into the main platform after review and passing Core CI.",
+      "", "WHAT CHANGED", summary || "The reviewed feature implementation is now part of the main platform.",
+      "", "RELEASE STATUS",
+      "Production deployment and production acceptance are not confirmed by this email. The feature should not yet be described as live.",
+      "", "NEXT ACTION",
+      "Verify the production deployment and the feature's acceptance checks. Only then mark the feature complete.",
+      "", "Review: " + url,
+    ].join("\n");
+    const html = "<h2>Core platform — progress update</h2>" +
+      "<h3>Overall status</h3><p>" + escapeHtml(title) + " has been merged into the main platform after review and passing Core CI.</p>" +
+      "<h3>What changed</h3><p>" + escapeHtml(summary || "The reviewed feature implementation is now part of the main platform.") + "</p>" +
+      "<h3>Release status</h3><p>Production deployment and acceptance are not confirmed. The feature should not yet be described as live.</p>" +
+      "<h3>Next action</h3><p>Verify the production deployment and feature acceptance checks before marking it complete.</p>" +
+      "<p><a href=\"" + escapeHtml(url) + "\">Open the feature review</a></p>";
+    return { from, to, subject: "[Core] Progress update: " + title + " merged", text, html, runId: "pr-" + pull.number };
   }
   throw new TypeError("MAIL C only accepts BIG C completion or merged Core pull-request events.");
 }
