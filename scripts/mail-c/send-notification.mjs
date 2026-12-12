@@ -42,6 +42,7 @@ function buildRunMessage(run, progress, { from, to }) {
   const published = Array.isArray(progress.published) ? progress.published : [];
   const planned = Array.isArray(progress.plan?.tasks) ? progress.plan.tasks : [];
   const skipped = Array.isArray(progress.plan?.skipped_human_tasks) ? progress.plan.skipped_human_tasks : [];
+  const humanActions = planned.flatMap((item) => Array.isArray(item.human_actions) ? item.human_actions : []);
   const publishedIds = new Set(published.map((item) => item.task_id));
   const pending = planned.filter((item) => !publishedIds.has(item.task_id));
   const subject = published.length
@@ -68,6 +69,10 @@ function buildRunMessage(run, progress, { from, to }) {
   } else {
     lines.push("No completed feature is confirmed for this run. The automated execution did not finish successfully.");
   }
+  if (humanActions.length) {
+    lines.push("", "REMAINING HUMAN ACTIONS");
+    for (const action of humanActions.slice(0, 8)) lines.push("- " + safeText(action, 300));
+  }
   if (skipped.length) {
     lines.push("", "BLOCKED — HUMAN ACTION NEEDED");
     for (const item of skipped.slice(0, 8)) {
@@ -83,7 +88,7 @@ function buildRunMessage(run, progress, { from, to }) {
   const text = lines.join("\n");
   const html = "<h2>Core platform — work update</h2>" + lines.slice(2).map((line) => {
     if (!line) return "";
-    if (["OVERALL STATUS", "WHAT CHANGED", "BLOCKED — HUMAN ACTION NEEDED", "NEXT ACTION"].includes(line)) return "<h3>" + escapeHtml(line) + "</h3>";
+    if (["OVERALL STATUS", "WHAT CHANGED", "REMAINING HUMAN ACTIONS", "BLOCKED — HUMAN ACTION NEEDED", "NEXT ACTION"].includes(line)) return "<h3>" + escapeHtml(line) + "</h3>";
     if (line.startsWith("Review: ")) return "<p><a href=\"" + escapeHtml(safeGithubUrl(line.slice(8))) + "\">Review feature progress</a></p>";
     if (line.startsWith("Execution details: ")) return "<p><a href=\"" + escapeHtml(safeGithubUrl(line.slice(19))) + "\">Open execution details</a></p>";
     return "<p>" + escapeHtml(line) + "</p>";
