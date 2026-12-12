@@ -15,7 +15,7 @@ const event = {
 };
 
 const progress = {
-  plan: { tasks: [{ task_id: "BIGC-UX-001", title: "Lead pipeline", human_actions: [] }], skipped_human_tasks: [] },
+  plan: { tasks: [{ task_id: "BIGC-UX-001", title: "Lead pipeline", human_actions: ["Perform manual browser checks for task completion and empty states."] }], skipped_human_tasks: [] },
   published: [{ task_id: "BIGC-UX-001", title: "Lead pipeline", summary: "Improved the first-use lead capture experience.", pr_url: "https://github.com/alaincedro/core/pull/120", pr_number: 120 }],
 };
 
@@ -27,6 +27,8 @@ test("reports platform progress by feature name, not internal task or code ident
   assert.match(message.text, /Lead pipeline/);
   assert.match(message.text, /WHAT CHANGED/);
   assert.match(message.text, /NEXT ACTION/);
+  assert.match(message.text, /REMAINING HUMAN ACTIONS/);
+  assert.match(message.text, /manual browser checks for task completion/);
   assert.match(message.text, /Implemented; review pending/);
   assert.match(message.text, /not live yet/);
   assert.doesNotMatch(message.text, /BIGC-UX-001/);
