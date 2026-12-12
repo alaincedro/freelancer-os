@@ -6,7 +6,8 @@
 
 ## What the runner does
 
-- Starts when the runner configuration/queue/roadmap is updated on `main`, or by manual workflow dispatch. No cron schedule is used.\n- After a successful batch is published, a dedicated continuation job dispatches the next batch. The chain stops when no eligible tasks remain or a validation/provider step fails.
+- Starts when the runner configuration/queue/roadmap is updated on `main`, or by manual workflow dispatch. No cron schedule is used.
+- After a successful batch is published, a dedicated continuation job dispatches the next batch. The chain stops when no eligible tasks remain or a validation/provider step fails.
 - Plans up to two independent, repository-only tasks per batch. Batches continue automatically until the eligible queue is exhausted. Two workers run in parallel to control free-tier usage.
 - Runs up to two task workers in parallel.
 - Gives the model only two tools: read an allowlisted repository file and submit a structured change proposal.
