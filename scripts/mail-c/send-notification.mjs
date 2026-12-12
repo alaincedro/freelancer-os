@@ -6,14 +6,14 @@ const DEFAULT_FROM = "CRT Core <alain@crt.rw>";
 const DEFAULT_TO = "alain@crt.rw";
 
 function safeText(value, max = 700) {
-  return typeof value === "string" ? value.replace(/[\\r\\n\\t]+/g, " ").trim().slice(0, max) : "";
+  return typeof value === "string" ? value.replace(/[\r\n\t]+/g, " ").trim().slice(0, max) : "";
 }
 function safeGithubUrl(value) {
   try {
     const url = new URL(value);
     const parts = url.pathname.split("/").filter(Boolean);
-    const isRun = parts.length === 5 && parts[2] === "actions" && parts[3] === "runs" && /^\\d+$/.test(parts[4]);
-    const isPullRequest = parts.length === 4 && parts[2] === "pull" && /^\\d+$/.test(parts[3]);
+    const isRun = parts.length === 5 && parts[2] === "actions" && parts[3] === "runs" && /^\d+$/.test(parts[4]);
+    const isPullRequest = parts.length === 4 && parts[2] === "pull" && /^\d+$/.test(parts[3]);
     if (url.protocol === "https:" && url.hostname === "github.com" && parts[0] === "alaincedro" && parts[1] === "core" && (isRun || isPullRequest)) return url.toString();
   } catch { /* use the fixed repository Actions page */ }
   return "https://github.com/alaincedro/core/actions";
@@ -75,12 +75,12 @@ function buildRunMessage(run, progress, { from, to }) {
   }
   lines.push("", "Execution result: " + conclusion.toUpperCase(), "Run details: " + url);
   lines.push("", "A feature is only complete after its review is approved, merged and its acceptance checks are verified.");
-  const text = lines.join("\\n");
+  const text = lines.join("\n");
   const html = "<h2>Core platform — work update</h2>" + lines.slice(2).map((line) => {
     if (!line) return "";
     if (line === "HUMAN ACTIONS STILL NEEDED") return "<h3>Human actions still needed</h3>";
-    if (line.startsWith("Review: ")) return "<p><a href=\\\"" + escapeHtml(safeGithubUrl(line.slice(8))) + "\\\">Review feature progress</a></p>";
-    if (line.startsWith("Run details: ")) return "<p><a href=\\\"" + escapeHtml(safeGithubUrl(line.slice(13))) + "\\\">Open execution details</a></p>";
+    if (line.startsWith("Review: ")) return "<p><a href=\"" + escapeHtml(safeGithubUrl(line.slice(8))) + "\">Review feature progress</a></p>";
+    if (line.startsWith("Run details: ")) return "<p><a href=\"" + escapeHtml(safeGithubUrl(line.slice(13))) + "\">Open execution details</a></p>";
     return "<p>" + escapeHtml(line) + "</p>";
   }).join("");
   return { from, to, subject, text, html, runId: Number.isInteger(run.id) ? run.id : "unknown" };
@@ -90,10 +90,10 @@ export function buildMailCMessage(event, progress = { plan: null, published: [] 
   if (run?.name === "BIG C Autonomous Task Runner") return buildRunMessage(run, progress, { from, to });
   const pull = event?.pull_request;
   if (event?.action === "closed" && pull?.merged === true && pull.base?.ref === "main") {
-    const title = safeText(pull.title, 240).replace(/^\\[BIG C\\]\\s*/i, "").replace(/^BIGC-[A-Z0-9-]+:\\s*/i, "") || "Platform improvement";
+    const title = safeText(pull.title, 240).replace(/^\[BIG C\]\s*/i, "").replace(/^BIGC-[A-Z0-9-]+:\s*/i, "") || "Platform improvement";
     const url = safeGithubUrl(pull.html_url);
-    const text = ["CORE PLATFORM — FEATURE MERGED", "", title, "Status: Implementation merged into the main platform branch after review and CI.", "Production availability is not confirmed by this notification; deployment and production acceptance are separate checks.", "", "Review record: " + url].join("\\n");
-    const html = "<h2>Core platform — feature merged</h2><p><strong>" + escapeHtml(title) + "</strong></p><p>Implementation merged into the main platform branch after review and CI.</p><p>Production availability is not confirmed; deployment and production acceptance are separate checks.</p><p><a href=\\\"" + escapeHtml(url) + "\\\">Open feature review</a></p>";
+    const text = ["CORE PLATFORM — FEATURE MERGED", "", title, "Status: Implementation merged into the main platform branch after review and CI.", "Production availability is not confirmed by this notification; deployment and production acceptance are separate checks.", "", "Review record: " + url].join("\n");
+    const html = "<h2>Core platform — feature merged</h2><p><strong>" + escapeHtml(title) + "</strong></p><p>Implementation merged into the main platform branch after review and CI.</p><p>Production availability is not confirmed; deployment and production acceptance are separate checks.</p><p><a href=\"" + escapeHtml(url) + "\">Open feature review</a></p>";
     return { from, to, subject: "[Core] Feature implementation merged: " + title, text, html, runId: "pr-" + pull.number };
   }
   throw new TypeError("MAIL C only accepts BIG C completion or merged Core pull-request events.");
@@ -118,7 +118,7 @@ export async function runMailC() {
   const eventPath = process.env.MAIL_C_EVENT_PATH;
   if (!eventPath) throw new Error("MAIL_C_EVENT_PATH is missing.");
   if (!process.env.MAIL_C_RESEND_API_KEY) {
-    const note = "MAIL C skipped sending: MAIL_C_RESEND_API_KEY is not configured. No email was sent.\\n";
+    const note = "MAIL C skipped sending: MAIL_C_RESEND_API_KEY is not configured. No email was sent.\n";
     console.warn(note.trim());
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, note);
     return { sent: false, reason: "missing_secret" };
@@ -126,7 +126,7 @@ export async function runMailC() {
   const event = JSON.parse(await readFile(eventPath, "utf8"));
   const progress = await readProgress(process.env.MAIL_C_ARTIFACTS_DIR);
   const result = await sendMailCNotification(event, progress, { apiKey: process.env.MAIL_C_RESEND_API_KEY });
-  const note = "MAIL C sent the feature progress report to alain@crt.rw (Resend message ID: " + (result.id ?? "not returned") + ").\\n";
+  const note = "MAIL C sent the feature progress report to alain@crt.rw (Resend message ID: " + (result.id ?? "not returned") + ").\n";
   console.log(note.trim());
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, note);
   return { sent: true, ...result };
