@@ -6,6 +6,7 @@ on:
     branches: [main]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: mail-c-big-c-${{ github.event.workflow_run.id }}
   cancel-in-progress: false
@@ -23,9 +24,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Download BIG C task and feature progress
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: big-c-*
+          merge-multiple: true
+          path: mail-c-artifacts
+          if-no-artifact-found: warn
       - name: Send verified project notification
         env:
           MAIL_C_RESEND_API_KEY: ${{ secrets.MAIL_C_RESEND_API_KEY }}
           MAIL_C_EVENT_PATH: ${{ github.event_path }}
+          MAIL_C_ARTIFACTS_DIR: mail-c-artifacts
         run: |
           node -e "import('./scripts/mail-c/send-notification.mjs').then(m => m.runMailC())"
