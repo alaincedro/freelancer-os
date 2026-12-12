@@ -1,12 +1,21 @@
 # Core — Internal Agent Work Queue
 
-**Named continuation agent:** BIG C. Its operating profile is `docs/agents/PROJECT_CONTINUATION_AGENT.md`; its cross-chat state protocol is `docs/agents/BIG_C_SESSION_HANDOFF.md`. A new session must read the handoff, verify live GitHub/production state, and continue the recorded next action. Before a session ends or context is exhausted, update the handoff. BIG C is invoked by the coordinating assistant; it is not a background process unless a real event trigger is separately configured and tested.
+**Named continuation agent:** BIG C. Its operating profile is `docs/agents/PROJECT_CONTINUATION_AGENT.md`; its cross-chat state protocol is `docs/agents/BIG_C_SESSION_HANDOFF.md`. Each ChatGPT conversation owns one task. A new chat must read the handoff, verify live GitHub/production state and resume the same task if it is not DONE. Before a chat ends or context is exhausted, record the exact checkpoint. The user starts the next chat; BIG C cannot create or transfer into one itself. BIG C is invoked by the coordinating assistant; it is not a background process unless a real event trigger is separately configured and tested.
 
 **Purpose:** Single operational queue for the 14-position AI-assisted leadership model. These are delegated role responsibilities, not claims of separate human employees.
 
 ## Automatic continuation agent
 
 The mandatory task-boundary operating profile is `docs/agents/PROJECT_CONTINUATION_AGENT.md`. After every completed work item, the coordinating assistant must verify completion, reassess the roadmap and open risks, select the highest-value next task, define acceptance criteria, and begin the next safe action without waiting for another "keep going" instruction. This is an assistant-invoked workflow unless a separately configured and tested runtime event trigger exists; do not claim background automation otherwise.
+
+
+## One-task-per-chat recovery
+
+- Every active task has a stable ID, acceptance criteria and one of four statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
+- A new conversation resumes the exact active task if it is not `DONE`; conversation boundaries never imply task completion.
+- A task is `DONE` only after its acceptance evidence is verified. Opening a PR or starting CI is not completion.
+- Keep branch, PR, commit, test/CI run, deployment state, blockers and next action in `docs/agents/BIG_C_SESSION_HANDOFF.md`.
+- The Founder manually starts the next ChatGPT conversation and pastes the resume instruction. Do not claim automatic inactivity detection, chat creation or cross-chat transfer.
 
 ## Operating rule
 
