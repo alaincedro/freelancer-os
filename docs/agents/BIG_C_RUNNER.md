@@ -16,10 +16,16 @@
 
 This is real scheduled automation, but it is a **checkpoint monitor**, not yet an AI coding agent. It does not create ChatGPT conversations, edit application code, merge PRs or deploy releases.
 
+## First provider choice
+
+Cloudflare Workers AI is the first candidate because Core already deploys through Cloudflare and Cloudflare documents a 10,000-Neuron daily free allocation on Workers Free. The selected GLM-4.7-Flash model documents function calling and zero data retention. This is a limited free allocation, not unlimited inference; model availability and the account's permissions must be tested before enabling scheduled AI runs. The existing deployment token may not have Workers AI permission, so never assume that it does. If it lacks the scope, an authorized account owner must create a separate narrowly scoped token.
+
+References: [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [GLM-4.7-Flash model](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/), [Function calling](https://developers.cloudflare.com/workers-ai/features/function-calling/).
+
 ## Execution phases
 
 1. **Checkpoint monitor — implemented in this PR.** Scheduled state validation and durable reporting.
-2. **Provider adapter — next.** Add a replaceable OpenAI-compatible model interface. The provider endpoint, model and credentials must be configured as GitHub Actions secrets/variables, never committed to the repository or pasted into chat.
+2. **Provider adapter — implemented in this PR.** Cloudflare Workers AI is the first adapter, using the OpenAI-compatible chat-completions endpoint and the function-calling-capable `@cf/zai-org/glm-4.7-flash` model. The adapter is provider-isolated and covered by mocked request/error tests. The existing Cloudflare account token must have Workers AI inference permission; the runner must never print or expose it.
 3. **Restricted agent tools — pending security design.** Allow only scoped repository reads/writes, approved test commands and branch/PR creation. Do not expose deployment secrets to model-driven code or test processes.
 4. **Task execution — pending.** Select one eligible task from the queue, execute within a bounded run/time/token budget, persist evidence and stop on human-only decisions.
 5. **Release gates — pending.** Require passing CI, branch protections and human approval for legal, financial, identity, security-sensitive and destructive production actions.
