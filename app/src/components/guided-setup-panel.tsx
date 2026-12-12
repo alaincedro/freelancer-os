@@ -8,7 +8,7 @@ type ProgressState = {
   step: number;
 };
 type Question = { id: string; title: string; help: string; options: { value: string; label: string }[] };
-type Recommendation = { key: string; title: string; reason: string; impact: string };
+type Recommendation = { key: string; title: string; reason: string; impact: string; target: string; targetLabel: string };
 type SetupEvent = { eventType: string; recommendationKey: string | null; createdAt: string };
 
 const personalQuestions: Question[] = [
@@ -94,6 +94,7 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
           ? "Your answers put organization access or trust first."
           : `${assessment.accounts || 0} accounts and ${assessment.organizations || 0} organizations currently exist; access boundaries should be reviewed before wider rollout.`,
         impact: "Review owner, admin and member permissions before changing shared settings. No permissions are changed by this recommendation.",
+        target: "organizations", targetLabel: "Review organizations",
       },
       {
         key: "guided_rollout",
@@ -104,12 +105,14 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
             ? "You selected staged rollout by organization."
             : "A platform-wide plan still needs readiness checks and a controlled release sequence.",
         impact: "Define a pilot group, success criteria, support route and rollback plan before enabling setup for more users.",
+        target: "operations", targetLabel: "Review operations",
       },
       {
         key: "workflow_readiness",
         title: "Validate the connected business workflow",
         reason: "CORE is designed around linked customer, sales, delivery and operational records. Validate the existing records and workflow before adding templates or modules.",
         impact: "Check the current workflow and canonical records before recommending templates or additional modules.",
+        target: "capabilities", targetLabel: "Review capabilities",
       },
     ];
   }
@@ -123,6 +126,7 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
         ? `Your workspace already contains ${assessment.clients || 0} clients and ${assessment.leads || 0} leads.`
         : "Your role or primary goal involves customer relationships.",
       impact: "Review the current records first, then use the lead-to-client workflow so customer history stays connected rather than creating duplicates.",
+      target: "Leads", targetLabel: "Open Leads",
     });
   }
   if (answers.goal === "delivery" || answers.role === "delivery" || answers.role === "operations") {
@@ -133,6 +137,7 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
         ? `Your workspace already contains ${assessment.projects || 0} projects and ${assessment.tasks || 0} tasks.`
         : "Your answers indicate that coordinating delivery is important.",
       impact: "Review existing projects and tasks before creating more. Keep owners, due dates and delivery progress connected.",
+      target: "Projects", targetLabel: "Open Projects",
     });
   }
   if (answers.goal === "profit" || answers.role === "finance" || answers.role === "owner") {
@@ -141,6 +146,7 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
       title: "Review Pricing and Time & Profit",
       reason: "You want clearer visibility into pricing, time or costs.",
       impact: "Confirm your cost assumptions first. CORE's contribution figures are estimates and are not a replacement for accounting.",
+      target: "Time & Profit", targetLabel: "Open Time & Profit",
     });
   }
   if (answers.goal === "team" || answers.role === "team") {
@@ -149,6 +155,7 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
       title: "Review your organization workspace and team access",
       reason: "You selected team coordination as a priority.",
       impact: "Check your current role and organization membership. Ask an owner or admin for changes outside your permissions.",
+      target: "More", targetLabel: "Open workspace tools",
     });
   }
   if (answers.goal === "commerce") {
@@ -157,6 +164,7 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
       title: "Review Products and Commerce",
       reason: "You want to manage products and customer orders.",
       impact: "Start with the catalogue and order workflow. Payment confirmation and fulfilment still require the existing manual checks.",
+      target: "Commerce", targetLabel: "Open Commerce",
     });
   }
   if (answers.startingPoint === "moving") {
@@ -165,6 +173,7 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
       title: "Plan a controlled data move",
       reason: "You are moving work from another tool.",
       impact: "Map fields and ownership first, then test with a small export. Do not import duplicate or unverified records.",
+      target: "More", targetLabel: "Open workspace tools",
     });
   }
   if (!recommendations.length) {
@@ -173,12 +182,13 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
       title: "Start with your workspace basics",
       reason: "A simple starting workflow is the best next step.",
       impact: "Review your role, organization, customer records and first project before enabling additional tools.",
+      target: "Clients", targetLabel: "Open Clients",
     });
   }
   return recommendations;
 }
 
-export function GuidedSetupPanel({ scope, organizationId }: { scope: Scope; organizationId?: string }) {
+export function GuidedSetupPanel({ scope, organizationId, onNavigate }: { scope: Scope; organizationId?: string; onNavigate?: (target: string) => void }) {
   const [progress, setProgress] = useState<ProgressState>({ answers: {}, decisions: {}, step: 0 });
   const [version, setVersion] = useState<number | null>(null);
   const [assessment, setAssessment] = useState<Record<string, number>>({});
@@ -351,6 +361,7 @@ export function GuidedSetupPanel({ scope, organizationId }: { scope: Scope; orga
                   </div>
                   <p className="mt-2 text-xs leading-5 text-[#62635F]">{item.reason}</p>
                   <p className="mt-2 text-xs leading-5 text-[#475569]">{item.impact}</p>
+                  {onNavigate && <button type="button" onClick={() => onNavigate(item.target)} className="mt-3 rounded-lg border border-[#D8E3DB] px-3 py-2 text-xs font-semibold text-[#176B4A] transition hover:bg-[#F0F8F3]">{item.targetLabel} ↗</button>}
                   <div className="mt-4 flex flex-wrap gap-2">
                     {(["approved", "rejected", "deferred"] as const).map((decision) => (
                       <button
