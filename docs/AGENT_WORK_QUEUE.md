@@ -1,5 +1,7 @@
 # Core — Internal Agent Work Queue
 
+**Named continuation agent:** BIG C. Its operating profile is `docs/agents/PROJECT_CONTINUATION_AGENT.md`; its cross-chat state protocol is `docs/agents/BIG_C_SESSION_HANDOFF.md`. A new session must read the handoff, verify live GitHub/production state, and continue the recorded next action. Before a session ends or context is exhausted, update the handoff. BIG C is invoked by the coordinating assistant; it is not a background process unless a real event trigger is separately configured and tested.
+
 **Purpose:** Single operational queue for the 14-position AI-assisted leadership model. These are delegated role responsibilities, not claims of separate human employees.
 
 ## Automatic continuation agent
