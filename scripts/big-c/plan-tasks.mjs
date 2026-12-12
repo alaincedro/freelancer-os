@@ -36,6 +36,8 @@ function validateTasks(tasks, queue, openPrs) {
     if (typeof task.objective !== "string" || task.objective.length < 30 || task.objective.length > 1200) return false;
     if (typeof task.queue_evidence !== "string" || task.queue_evidence.length < 12 || !queue.includes(task.queue_evidence)) return false;
     if (!/\b(open|not started|not yet started|in progress|pending)\b/i.test(task.queue_evidence)) return false;
+    const evidenceRow = queue.split(/\\r?\\n/).find((line) => line.includes(task.queue_evidence)) || "";
+    if (/\\bPR\\s*#?\\d+\\b/i.test(evidenceRow)) return false;
     if (!Array.isArray(task.acceptance_criteria) || task.acceptance_criteria.length < 1 || task.acceptance_criteria.length > 6) return false;
     if (task.acceptance_criteria.some((x) => typeof x !== "string" || x.length > 300)) return false;
     const allText = [task.title, task.objective, task.queue_evidence, ...task.acceptance_criteria].join(" ");
@@ -110,7 +112,7 @@ async function main() {
   const content = result.choices[0]?.message?.content;
   if (typeof content !== "string") throw new Error("Task planner returned no text.");
   const parsed = parseJson(content);
-  const tasks = validateTasks(parsed.tasks, queue, [...bigCPrs, ...completedBigCPrs]);
+  const tasks = validateTasks(parsed.tasks, queue, [...openPrsAll, ...completedBigCPrs]);
   const selected = tasks.slice(0, Math.max(0, 4 - bigCPrs.length));
   await writeFile("big-c-task-plan.json", JSON.stringify({ tasks: selected }, null, 2));
   await setOutput(selected);
