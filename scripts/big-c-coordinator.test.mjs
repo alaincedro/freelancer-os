@@ -6,7 +6,7 @@ const handoff = [
   "- **Task ID:** `DESIGN-TOKENS-001`.",
   "- **Status:** `IN_PROGRESS` — implementation and PR CI are complete.",
   "- **Branch:** `big-c/semantic-design-token-foundation`.",
-  "- **Head commit:** `5fd3f229e350e8234ac71c66545ba5e77ad54cfd`.",
+  "- **Implementation commit:** `5fd3f229e350e8234ac71c66545ba5e77ad54cfd`.",
   "- **PR:** https://github.com/alaincedro/core/pull/101.",
   "- **Next action:** inspect checks, review and merge when safe.",
 ].join("\n");
