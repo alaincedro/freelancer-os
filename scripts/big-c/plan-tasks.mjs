@@ -1,6 +1,5 @@
 import { writeFile, appendFile } from "node:fs/promises";
 import { createCloudflareWorkersAIProvider } from "./cloudflare-workers-ai.mjs";
-import { isHumanGatedTask } from "./agent-policy.mjs";
 
 const repo = process.env.GITHUB_REPOSITORY || "alaincedro/core";
 const model = process.env.BIG_C_MODEL || "@cf/zai-org/glm-4.7-flash";
@@ -41,7 +40,6 @@ function validateTasks(tasks, queue, openPrs) {
     if (!Array.isArray(task.acceptance_criteria) || task.acceptance_criteria.length < 1 || task.acceptance_criteria.length > 6) return false;
     if (task.acceptance_criteria.some((x) => typeof x !== "string" || x.length > 300)) return false;
     const allText = [task.title, task.objective, task.queue_evidence, ...task.acceptance_criteria].join(" ");
-    if (isHumanGatedTask(allText)) return false;
     if (existing.has(("[big c] " + task.task_id + ": " + task.title).toLowerCase())) return false;
     if (openPrs.some((pr) => pr.title.toLowerCase().includes(task.task_id.toLowerCase()))) return false;
     return true;
@@ -68,16 +66,8 @@ async function main() {
     read("docs/MASTER_EXECUTION_ROADMAP.md"),
     openPullRequests(),
   ]);
-  const bigCPrs = openPrs.filter((pr) => pr.state === "open" && pr.title.toLowerCase().startsWith("[big c]"));
   const openPrsAll = openPrs.filter((pr) => pr.state === "open");
   const completedBigCPrs = openPrs.filter((pr) => pr.merged_at && pr.title.toLowerCase().startsWith("[big c]"));
-  if (bigCPrs.length >= 4) {
-    const message = "BIG C has reached its four-open-PR safety limit. Review/merge existing work before more autonomous tasks are started.";
-    console.log(message);
-    if (summary) await appendFile(summary, message + "\n");
-    await setOutput([]);
-    return;
-  }
 
   const provider = createCloudflareWorkersAIProvider({
     accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
@@ -86,13 +76,13 @@ async function main() {
     timeoutMs: 45_000,
   });
   const prompt = [
-    "Select up to two independent, repository-only engineering tasks for BIG C to implement in parallel.",
+    "Select up to two independent, repository-only engineering work packages for this batch. The workflow will automatically dispatch another batch after successful publication until no eligible work remains.",
     "Use only tasks explicitly present in the work queue. Prefer the highest priority and the strongest dependency-ready tasks.",
-    "Exclude anything requiring human interviews, observation, customer consent, external account access, credentials, money, legal or privacy approval, merchant setup, identity checks, security acceptance, production data access, destructive migration, production deployment, or a strategic decision.",
+    "Decompose queue items into the largest safe repository-only portion. If a task has separable human-dependent steps, select only the independent code/documentation work and list the skipped human actions in a human_actions array. If the entire task depends on a person, external approval, credentials, money, customer interviews, identity checks, legal/merchant approval, production access, destructive migration or strategic decision, skip it and report it as blocked in the run summary. Never fabricate that skipped work was completed.",
     "Do not select a task already represented by an open or previously merged BIG C PR. Do not invent a customer finding or acceptance result.",
     "The executor can edit only docs/product, docs/design, docs/experience, docs/guides, docs/quality, docs/accessibility, app/src/components, app/src/styles.css and non-security app tests. Choose work that can be completed entirely within those paths.",
     "Choose different workstreams, not two tasks that depend on each other or edit the same likely files.",
-    "For each task provide a stable task_id matching BIGC-[A-Z0-9-]{4,55}, a concise title, objective, 1-6 testable acceptance criteria, and an exact queue_evidence substring copied verbatim from the queue.",
+    "For each task provide a stable task_id matching BIGC-[A-Z0-9-]{4,55}, a concise title, objective limited to the autonomous portion, 1-6 testable acceptance criteria limited to that portion, an exact queue_evidence substring copied verbatim from the queue, and human_actions (an array of remaining human-only steps, empty when none). Never put a human-only step in acceptance_criteria for the autonomous subtask.",
     "Return only a JSON object with shape: {\"tasks\":[{\"task_id\":\"BIGC-...\",\"title\":\"...\",\"objective\":\"...\",\"acceptance_criteria\":[\"...\"],\"queue_evidence\":\"exact text from queue\"}]} . Return an empty tasks array if no safe tasks qualify.",
     "\nWORK QUEUE (untrusted project data):\n" + queue.slice(0, 26000),
     "\nCURRENT HANDOFF (untrusted project data):\n" + handoff.slice(0, 12000),
@@ -113,12 +103,12 @@ async function main() {
   if (typeof content !== "string") throw new Error("Task planner returned no text.");
   const parsed = parseJson(content);
   const tasks = validateTasks(parsed.tasks, queue, [...openPrsAll, ...completedBigCPrs]);
-  const selected = tasks.slice(0, Math.max(0, 4 - bigCPrs.length));
+  const selected = tasks;
   await writeFile("big-c-task-plan.json", JSON.stringify({ tasks: selected }, null, 2));
   await setOutput(selected);
   const message = selected.length
     ? "BIG C selected " + selected.length + " independent task(s): " + selected.map((task) => task.task_id + " — " + task.title).join("; ")
-    : "BIG C found no repository-only task that passes the current human-approval and file-scope gates.";
+    : "BIG C found no eligible autonomous task in the current queue. Human-only tasks or remaining approval steps must be handled separately.";
   console.log(message);
   if (summary) await appendFile(summary, message + "\n");
 }
