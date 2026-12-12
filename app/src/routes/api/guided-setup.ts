@@ -96,6 +96,9 @@ function deriveEvent(
       return { type: expectedType, key: requestedKey, payload: JSON.stringify({ decision, step: next.step }) };
     }
   }
+  if (requestedType === "step_completed") {
+    return { type: "progress_saved", key: null, payload: JSON.stringify({ step: next.step, answersRevised: true }) };
+  }
   return null;
 }
 
