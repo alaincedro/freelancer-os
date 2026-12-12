@@ -23,6 +23,11 @@ export function parseCheckpoint(markdown) {
   return { taskId, status, branch, commit, pr, nextAction };
 }
 
+export function validateQueueReference(checkpoint, queue) {
+  const prNumber = checkpoint.pr.match(/\\/pull\\/(\\d+)$/)?.[1];
+  return Boolean(prNumber && new RegExp("\\bPR\\s*#?" + prNumber + "\\b").test(queue));
+}
+
 export function validateCheckpoint(checkpoint) {
   const missing = [];
   for (const key of ["taskId", "status", "branch", "commit", "pr", "nextAction"]) {
@@ -40,7 +45,8 @@ export async function runCoordinator() {
   ]);
   const checkpoint = parseCheckpoint(handoff);
   const missing = validateCheckpoint(checkpoint);
-  const queueMentionsPr = checkpoint.pr && queue.includes(checkpoint.pr);
+  const queueMentionsPr = validateQueueReference(checkpoint, queue);
+  if (!queueMentionsPr) missing.push("active PR referenced in work queue");
   const lines = [
     "# BIG C runtime checkpoint",
     "",
