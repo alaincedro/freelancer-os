@@ -81,16 +81,28 @@ function deriveEvent(
   requestedKey: unknown,
   scope: "personal" | "platform",
 ) {
-  if (requestedType === "progress_saved" && !requestedKey) return { type: "progress_saved", key: null, payload: JSON.stringify({ step: next.step }) };
-  if (requestedType === "step_completed" && next.step === (previous?.step ?? 0) + 1 &&
-      Object.keys(next.answers).length === Object.keys(previous?.answers ?? {}).length + 1 &&
-      Object.entries(previous?.answers ?? {}).every(([key, value]) => next.answers[key] === value)) {
-    return { type: "step_completed", key: null, payload: JSON.stringify({ step: next.step }) };
+  const previousAnswers = previous?.answers ?? {};
+  const previousDecisions = previous?.decisions ?? {};
+  const answersChanged = JSON.stringify(previousAnswers) !== JSON.stringify(next.answers);
+  const decisionsChanged = JSON.stringify(previousDecisions) !== JSON.stringify(next.decisions);
+  const decisionsReset = decisionsChanged && answersChanged && Object.keys(next.decisions).length === 0;
+  if ((requestedType === "progress_saved" || requestedType === "step_completed") && !requestedKey &&
+      (!decisionsChanged || decisionsReset)) {
+    const isSequentialStep = requestedType === "step_completed" &&
+      next.step === (previous?.step ?? 0) + 1 &&
+      Object.keys(next.answers).length === Object.keys(previousAnswers).length + 1 &&
+      Object.entries(previousAnswers).every(([key, value]) => next.answers[key] === value);
+    return {
+      type: isSequentialStep ? "step_completed" : "progress_saved",
+      key: null,
+      payload: JSON.stringify({ step: next.step, decisionsReset }),
+    };
   }
   if (requestedType.startsWith("recommendation_") && typeof requestedKey === "string" &&
-      recommendationKeys(scope, next.answers).includes(requestedKey)) {
-    const keys = new Set([...Object.keys(previous?.decisions ?? {}), ...Object.keys(next.decisions)]);
-    const changed = [...keys].filter((key) => previous?.decisions[key] !== next.decisions[key]);
+      recommendationKeys(scope, next.answers).includes(requestedKey) &&
+      !answersChanged && next.step === previous?.step) {
+    const keys = new Set([...Object.keys(previousDecisions), ...Object.keys(next.decisions)]);
+    const changed = [...keys].filter((key) => previousDecisions[key] !== next.decisions[key]);
     const decision = next.decisions[requestedKey];
     const expectedType = decision === "approved" ? "recommendation_approved" :
       decision === "rejected" ? "recommendation_rejected" :
@@ -98,9 +110,6 @@ function deriveEvent(
     if (changed.length === 1 && changed[0] === requestedKey && requestedType === expectedType) {
       return { type: expectedType, key: requestedKey, payload: JSON.stringify({ decision, step: next.step }) };
     }
-  }
-  if (requestedType === "step_completed") {
-    return { type: "progress_saved", key: null, payload: JSON.stringify({ step: next.step, answersRevised: true }) };
   }
   return null;
 }
