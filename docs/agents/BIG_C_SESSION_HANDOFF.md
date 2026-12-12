@@ -9,7 +9,7 @@
 - **Default branch:** `main`
 - **Continuation agent:** `docs/agents/PROJECT_CONTINUATION_AGENT.md`
 - **Operating queue:** `docs/AGENT_WORK_QUEUE.md`
-- **Last verified snapshot:** 12 December 2026, 13:58 UTC. Revalidate checks and production before relying on this snapshot.
+- **Last verified snapshot:** 12 December 2026, 14:06 UTC. Revalidate checks and production before relying on this snapshot.
 
 ## Resume protocol
 1. Read this file and `docs/agents/PROJECT_CONTINUATION_AGENT.md`.
@@ -25,25 +25,38 @@
 - **Status:** merged to `main`.
 - **PR:** https://github.com/alaincedro/core/pull/94
 - **Merge commit:** `abe6cc8f17ca82c4b7dc84bccaa1ffb4cdc5232e`.
-- **Head commit:** `3b9f8baf9ae5f5e386e82a7d7f218639278d802b`.
 - **CI:** run `48982308869` completed successfully; typecheck, Core tests, workspace package tests, production build and performance-budget enforcement all passed.
 - **Fix made during continuation:** corrected an over-escaped regex in `app/tests/workspace-session-query.test.ts`; no application authentication logic changed in the fix.
-- **Acceptance still open:** live negative API checks with separate customer and Black sessions; two-tab browser confirmation is recorded separately and does not replace the API tests.
-
-### Main-branch release after PR #94
-- **Main SHA:** `abe6cc8f17ca82c4b7dc84bccaa1ffb4cdc5232e`.
-- **Core CI:** run `48982434209` completed successfully.
-- **Cloudflare deploy:** run `48982434181` (run #115) deployed the Worker and passed the production-endpoint verification step. Its production Lighthouse measurement and final release-recording steps were still running at the last check; re-fetch the run before claiming the release workflow is complete.
-- A direct HTTP/DNS probe from the execution environment could not resolve `core.crt.rw`; this is an environment limitation, not proof of an outage. Prefer the deployment workflow's endpoint verification and fresh production browser evidence.
 
 ### PR #95 — BIG C continuity
-- **Status:** open; do not merge until its latest CI is green.
+- **Status:** merged to `main`.
 - **PR:** https://github.com/alaincedro/core/pull/95
-- **Branch:** `docs/big-c-cross-session-continuity`.
-- **Latest head at snapshot:** `a0fdd3d2879a8364f948a677f283c5115d1e3e98`.
-- **CI:** run `48982556898` (run #316) completed successfully: typecheck, Core tests, workspace package tests, production build and performance-budget enforcement all passed.
-- **Scope:** BIG C profile, cross-chat handoff, queue integration and `app/tests/continuation-agent-docs.test.ts` to guard the documented continuation rules.
-- **Next action:** refresh this handoff after checking deployment #115, then re-check PR #95's head/checks and merge only if the current head still has green CI. After merge, verify the new main CI/deploy.
+- **Merge commit:** `2fabb36ab25a30b7fa30fbcfabede5327a1e9f27`.
+- **CI:** run `48982668131` (run #317) completed successfully.
+- **Scope:** BIG C profile, cross-chat handoff protocol, work-queue integration, live handoff snapshot and regression tests for the continuation documentation.
+
+### PR #96 — Live Black API negative smoke checks
+- **Status:** merged to `main`.
+- **PR:** https://github.com/alaincedro/core/pull/96
+- **Merge commit / current main SHA at snapshot:** `0495ee7cd8e52e909806d59c4ccf9353fcb43c52`.
+- **CI:** run `48983078583` (run #319) completed successfully.
+- **Production deploy:** run `48983177856` (run #117) completed successfully.
+- **Verified live checks:** Black overview, audit and release APIs returned HTTP 404 for both anonymous requests and requests carrying an invalid customer `fos_session` cookie. Cross-origin POSTs to Black magic-link, consume-link, verify-email and logout returned HTTP 403. Production endpoint verification passed and the release event was recorded in Black.
+- **Mobile Lighthouse:** homepage score 87, FCP/LCP 3.04 s, TBT 0.13 s, CLS 0.000; account score 88, FCP/LCP 3.05 s, TBT 0.00 s, CLS 0.022.
+
+### Remaining P0 security acceptance
+- Automated anonymous/invalid-customer-cookie and cross-origin checks are deployed and passing.
+- **Still open:** controlled valid-session acceptance with a customer-only profile, a Black-owner-only profile and both sessions in one profile, including independent logout behavior.
+- **Guide:** `docs/security/BLACK_SESSION_ISOLATION_ACCEPTANCE.md`.
+- Do not mark session isolation fully accepted until this human-run test passes. Do not request or store passwords, cookies, magic links or session tokens in chat.
+
+### Production release status
+- **Current main SHA:** `0495ee7cd8e52e909806d59c4ccf9353fcb43c52`.
+- **Core CI:** run `48983078583` completed successfully.
+- **Cloudflare deploy:** run `48983177856` (run #117) completed successfully, including deployment, production endpoint checks, Lighthouse and signed release reporting.
+- A direct HTTP/DNS probe from this execution environment could not resolve `core.crt.rw`; this is an environment limitation, not evidence of an outage. GitHub Actions successfully reached production and verified the live endpoints.
+
+**Next action:** complete the controlled valid-session test using the acceptance guide. If the result is clean, record the evidence in the work queue and move to the next P0 acceptance gate. If any customer-only session reaches a Black data API or a Black-only session authenticates a customer API, stop and treat it as a security incident.
 
 ## Current known production/security boundaries
 - Black and customer sessions use separate cookies: `core_black_session` and `fos_session`.
