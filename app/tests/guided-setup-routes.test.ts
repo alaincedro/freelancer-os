@@ -30,7 +30,7 @@ test("Guided Setup writes progress and its audit event in one version-checked ba
   assert.match(code, /function deriveEvent/);
   assert.match(code, /function questionIdsFor/);
   assert.match(code, /OPTIONAL_QUESTIONS/);
-  assert.match(code, /answer !== "skipped" \\|\\| OPTIONAL_QUESTIONS/);
+  assert.match(code, /answer !== "skipped" \|\| OPTIONAL_QUESTIONS/);
   assert.match(code, /database\.batch\(\[updateStatement, eventStatement\]\)/);
   assert.match(code, /WHERE changes\(\) > 0/);
   assert.match(code, /results\[0\]\?\.meta\?\.changes/);
