@@ -214,7 +214,7 @@ export const Route = createFileRoute("/api/guided-setup")({
           let actorId = "";
           let organizationId: string | null = null;
           let previousState: { answers: Record<string, string>; decisions: Record<string, string>; step: number } | null = null;
-          let updateStatement: D1PreparedStatement;
+          let updateStatement: ReturnType<typeof database.prepare>;
 
           if (scope === "platform") {
             const user = await currentBlackUser(request);
