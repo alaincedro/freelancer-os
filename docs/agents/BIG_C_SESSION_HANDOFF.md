@@ -9,7 +9,7 @@
 - **Default branch:** `main`
 - **Continuation agent:** `docs/agents/PROJECT_CONTINUATION_AGENT.md`
 - **Operating queue:** `docs/AGENT_WORK_QUEUE.md`
-- **Last verified snapshot:** 12 December 2026, 13:54 UTC. Revalidate checks and production before relying on this snapshot.
+- **Last verified snapshot:** 12 December 2026, 13:58 UTC. Revalidate checks and production before relying on this snapshot.
 
 ## Resume protocol
 1. Read this file and `docs/agents/PROJECT_CONTINUATION_AGENT.md`.
@@ -20,15 +20,30 @@
 6. If the current conversation is near its context limit, update this file before doing anything else and give the next conversation the resume instruction below.
 
 ## Active engineering work at snapshot time
-- **PR #94:** Black session isolation regression hardening.
+
+### PR #94 — Black session isolation hardening
+- **Status:** merged to `main`.
 - **PR:** https://github.com/alaincedro/core/pull/94
-- **Branch:** `security/black-session-isolation-tests`
-- **Verified branch head after test correction:** `3b9f8baf9ae5f5e386e82a7d7f218639278d802b` (`test: fix session cookie parser assertion`).
-- **Previous workflow run:** `48979504519` failed on the prior head because `app/tests/workspace-session-query.test.ts` over-escaped the parentheses in its regex. Corrected in commit `3b9f8baf9ae5f5e386e82a7d7f218639278d802b`. As of 13:54 UTC, GitHub's commit-workflow lookup and combined status returned no run/status for the correction commit yet; re-check the PR's latest checks before proceeding.
-- **Verified failure and fix:** the test expected a literal backslash before parentheses, while `accounts.server.ts` correctly contains `return readSessionCookie(request);`. The assertion now uses `/return readSessionCookie\(request\)/`. No application auth logic was changed.
-- **Next action:** verify CI for head `3b9f8baf9ae5f5e386e82a7d7f218639278d802b`; resolve any remaining demonstrated failures, require typecheck/core tests/package tests/production build to pass, then merge only with required checks green. After merge, complete the live two-account negative API acceptance before calling security accepted.
-- **Production check limitation:** this session's production HTTP/DNS probe for `https://core.crt.rw` failed with a name-resolution error in the execution environment; this is not evidence that production is down. Production status remains unverified here.
-- **Do not claim production security acceptance:** unit/structural tests do not replace live negative API tests with two separate accounts.
+- **Merge commit:** `abe6cc8f17ca82c4b7dc84bccaa1ffb4cdc5232e`.
+- **Head commit:** `3b9f8baf9ae5f5e386e82a7d7f218639278d802b`.
+- **CI:** run `48982308869` completed successfully; typecheck, Core tests, workspace package tests, production build and performance-budget enforcement all passed.
+- **Fix made during continuation:** corrected an over-escaped regex in `app/tests/workspace-session-query.test.ts`; no application authentication logic changed in the fix.
+- **Acceptance still open:** live negative API checks with separate customer and Black sessions; two-tab browser confirmation is recorded separately and does not replace the API tests.
+
+### Main-branch release after PR #94
+- **Main SHA:** `abe6cc8f17ca82c4b7dc84bccaa1ffb4cdc5232e`.
+- **Core CI:** run `48982434209` completed successfully.
+- **Cloudflare deploy:** run `48982434181` (run #115) deployed the Worker and passed the production-endpoint verification step. Its production Lighthouse measurement and final release-recording steps were still running at the last check; re-fetch the run before claiming the release workflow is complete.
+- A direct HTTP/DNS probe from the execution environment could not resolve `core.crt.rw`; this is an environment limitation, not proof of an outage. Prefer the deployment workflow's endpoint verification and fresh production browser evidence.
+
+### PR #95 — BIG C continuity
+- **Status:** open; do not merge until its latest CI is green.
+- **PR:** https://github.com/alaincedro/core/pull/95
+- **Branch:** `docs/big-c-cross-session-continuity`.
+- **Latest head at snapshot:** `a0fdd3d2879a8364f948a677f283c5115d1e3e98`.
+- **CI:** run `48982556898` (run #316) completed successfully: typecheck, Core tests, workspace package tests, production build and performance-budget enforcement all passed.
+- **Scope:** BIG C profile, cross-chat handoff, queue integration and `app/tests/continuation-agent-docs.test.ts` to guard the documented continuation rules.
+- **Next action:** refresh this handoff after checking deployment #115, then re-check PR #95's head/checks and merge only if the current head still has green CI. After merge, verify the new main CI/deploy.
 
 ## Current known production/security boundaries
 - Black and customer sessions use separate cookies: `core_black_session` and `fos_session`.
