@@ -61,4 +61,7 @@ test("Guided Setup requires explicit recommendation decisions and does not apply
   assert.match(component, /Recent setup decisions/);
   assert.match(component, /onClick=\{\(\) => onNavigate\(item\.target\)\}/);
   assert.match(component, /targetLabel/);
+  assert.match(component, /function buildQuestions/);
+  assert.match(component, /optional: true/);
+  assert.match(component, /Skip for now/);
 });
