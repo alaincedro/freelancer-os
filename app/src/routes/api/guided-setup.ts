@@ -14,13 +14,52 @@ const QUESTION_OPTIONS: Record<string, Record<string, string[]>> = {
     role: ["owner", "operations", "sales", "delivery", "finance", "team"],
     goal: ["customers", "delivery", "profit", "team", "commerce"],
     startingPoint: ["new", "existing", "moving"],
+    customerFocus: ["followup", "qualification", "history", "skipped"],
+    deliveryFocus: ["planning", "ownership", "progress", "skipped"],
+    profitFocus: ["pricing", "costs", "time", "skipped"],
+    teamFocus: ["assignments", "access", "visibility", "skipped"],
+    commerceFocus: ["catalogue", "orders", "fulfilment", "skipped"],
+    migrationScale: ["small", "medium", "large", "skipped"],
   },
   platform: {
     focus: ["organizations", "activation", "workflows", "readiness"],
     rollout: ["pilot", "staged", "broad"],
     priority: ["trust", "simplicity", "speed", "consistency"],
+    organizationModel: ["single", "multiple", "external", "skipped"],
+    activationAudience: ["new", "existing", "both", "skipped"],
+    workflowFocus: ["customer", "delivery", "commerce", "skipped"],
+    readinessArea: ["access", "data", "operations", "skipped"],
   },
 };
+
+const OPTIONAL_QUESTIONS: Record<string, Set<string>> = {
+  personal: new Set(["customerFocus", "deliveryFocus", "profitFocus", "teamFocus", "commerceFocus", "migrationScale"]),
+  platform: new Set(["organizationModel", "activationAudience", "workflowFocus", "readinessArea"]),
+};
+
+function questionIdsFor(scope: "personal" | "platform", answers: Record<string, string>) {
+  const ids = scope === "platform" ? ["focus", "rollout", "priority"] : ["role", "goal", "startingPoint"];
+  if (scope === "platform") {
+    const followUp: Record<string, string> = {
+      organizations: "organizationModel",
+      activation: "activationAudience",
+      workflows: "workflowFocus",
+      readiness: "readinessArea",
+    };
+    if (followUp[answers.focus]) ids.push(followUp[answers.focus]);
+  } else {
+    const followUp: Record<string, string> = {
+      customers: "customerFocus",
+      delivery: "deliveryFocus",
+      profit: "profitFocus",
+      team: "teamFocus",
+      commerce: "commerceFocus",
+    };
+    if (followUp[answers.goal]) ids.push(followUp[answers.goal]);
+    if (answers.startingPoint === "moving") ids.push("migrationScale");
+  }
+  return ids;
+}
 
 const PERSONAL_RECOMMENDATIONS = new Set([
   "customer_workflow", "delivery_workflow", "project_economics",
@@ -54,9 +93,10 @@ function validProgressState(value: unknown, scope: "personal" | "platform"): val
   const questionOptions = QUESTION_OPTIONS[scope];
   const answerEntries = Object.entries(value.answers);
   if (answerEntries.length > Object.keys(questionOptions).length ||
-      !answerEntries.every(([key, answer]) => !!questionOptions[key] && typeof answer === "string" && questionOptions[key].includes(answer))) return false;
+      !answerEntries.every(([key, answer]) => !!questionOptions[key] && typeof answer === "string" && questionOptions[key].includes(answer) &&
+        (answer !== "skipped" || OPTIONAL_QUESTIONS[scope].has(key)))) return false;
   const answers = value.answers as Record<string, string>;
-  const questionIds = Object.keys(questionOptions);
+  const questionIds = questionIdsFor(scope, answers);
   const questionCount = questionIds.length;
   if (!Number.isInteger(value.step) || Number(value.step) < 0 || Number(value.step) > questionCount) return false;
   if (!questionIds.slice(0, Number(value.step)).every((key) => typeof answers[key] === "string")) return false;
@@ -69,7 +109,7 @@ function validProgressState(value: unknown, scope: "personal" | "platform"): val
 }
 
 function deriveStatus(state: { answers: Record<string, string>; decisions: Record<string, string>; step: number }, scope: "personal" | "platform") {
-  const questionCount = Object.keys(QUESTION_OPTIONS[scope]).length;
+  const questionCount = questionIdsFor(scope, state.answers).length;
   const keys = recommendationKeys(scope, state.answers);
   return state.step === questionCount && keys.every((key) => !!state.decisions[key]) ? "completed" : "in_progress";
 }
