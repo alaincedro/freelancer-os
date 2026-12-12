@@ -6,7 +6,7 @@ const DEFAULT_FROM = "CRT Core <alain@crt.rw>";
 const DEFAULT_TO = "alain@crt.rw";
 
 function safeText(value, max = 700) {
-  return typeof value === "string" ? value.replace(/[\\r\\n\\t]+/g, " ").trim().slice(0, max) : "";
+  return typeof value === "string" ? value.replace(/[\r\n\t]+/g, " ").trim().slice(0, max) : "";
 }
 function safeRunUrl(value) {
   try {
@@ -80,8 +80,8 @@ export function buildMailCMessage(event, progress = { plan: null, published: [] 
   const html = "<h2>Core platform — work update</h2>" + lines.slice(2).map((line) => {
     if (!line) return "";
     if (line === "HUMAN ACTIONS STILL NEEDED") return "<h3>Human actions still needed</h3>";
-    if (/^https:\\/\\//.test(line)) return "<p><a href=\"" + escapeHtml(line) + "\">Open details</a></p>";
-    if (line.startsWith("- ")) return "<p>" + escapeHtml(line) + "</p>";
+    if (line.startsWith("Review: ")) { const link = safeRunUrl(line.slice(8)); return "<p><a href=\"" + escapeHtml(link) + "\">Review feature progress</a></p>"; }
+    if (line.startsWith("Run details: ")) { const link = safeRunUrl(line.slice(13)); return "<p><a href=\"" + escapeHtml(link) + "\">Open execution details</a></p>"; }
     return "<p>" + escapeHtml(line) + "</p>";
   }).join("");
   return { from, to, subject, text, html, runId: Number.isInteger(run.id) ? run.id : "unknown" };
