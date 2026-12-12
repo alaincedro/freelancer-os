@@ -7,7 +7,7 @@ type ProgressState = {
   decisions: Record<string, Decision>;
   step: number;
 };
-type Question = { id: string; title: string; help: string; options: { value: string; label: string }[] };
+type Question = { id: string; title: string; help: string; optional?: boolean; options: { value: string; label: string }[] };
 type Recommendation = { key: string; title: string; reason: string; impact: string; target: string; targetLabel: string };
 type SetupEvent = { eventType: string; recommendationKey: string | null; createdAt: string };
 
@@ -83,6 +83,33 @@ const platformQuestions: Question[] = [
     ],
   },
 ];
+
+function buildQuestions(scope: Scope, answers: Record<string, string>): Question[] {
+  const base = scope === "platform" ? platformQuestions : personalQuestions;
+  const followUps: Question[] = [];
+  if (scope === "platform") {
+    const platformFollowUps: Record<string, Question> = {
+      organizations: { id: "organizationModel", title: "How are organizations expected to use CORE?", help: "This follow-up appears because organization structure is your first priority.", optional: true, options: [{ value: "single", label: "One main organization" }, { value: "multiple", label: "Several separate organizations" }, { value: "external", label: "Organizations with external collaborators" }] },
+      activation: { id: "activationAudience", title: "Who should the first activation journey serve?", help: "This helps keep onboarding focused on the users who need it first.", optional: true, options: [{ value: "new", label: "New users" }, { value: "existing", label: "Existing users" }, { value: "both", label: "Both new and existing users" }] },
+      workflows: { id: "workflowFocus", title: "Which connected workflow needs the most attention?", help: "Choose the workflow that would create the most value to validate first.", optional: true, options: [{ value: "customer", label: "Lead to client" }, { value: "delivery", label: "Project to delivery" }, { value: "commerce", label: "Product to order fulfilment" }] },
+      readiness: { id: "readinessArea", title: "Where is the biggest readiness concern?", help: "This narrows the platform review to the area most likely to block a safe rollout.", optional: true, options: [{ value: "access", label: "Access and permissions" }, { value: "data", label: "Data quality and migration" }, { value: "operations", label: "Support and operational controls" }] },
+    };
+    if (platformFollowUps[answers.focus]) followUps.push(platformFollowUps[answers.focus]);
+  } else {
+    const personalFollowUps: Record<string, Question> = {
+      customers: { id: "customerFocus", title: "What part of customer management needs the most help?", help: "This optional follow-up helps prioritise the most useful customer workflow.", optional: true, options: [{ value: "followup", label: "Remembering and managing follow-ups" }, { value: "qualification", label: "Qualifying and tracking leads" }, { value: "history", label: "Keeping client history connected" }] },
+      delivery: { id: "deliveryFocus", title: "What is hardest about delivering work?", help: "This optional follow-up narrows the project and task recommendations.", optional: true, options: [{ value: "planning", label: "Planning projects and milestones" }, { value: "ownership", label: "Assigning and tracking tasks" }, { value: "progress", label: "Seeing delivery progress" }] },
+      profit: { id: "profitFocus", title: "Which part of project economics matters most?", help: "This optional follow-up helps focus the pricing and performance tools.", optional: true, options: [{ value: "pricing", label: "Setting profitable prices" }, { value: "costs", label: "Tracking costs and expenses" }, { value: "time", label: "Understanding time and labour" }] },
+      team: { id: "teamFocus", title: "What would improve team coordination most?", help: "This optional follow-up helps identify the right team workflow.", optional: true, options: [{ value: "assignments", label: "Clear ownership and assignments" }, { value: "access", label: "Organization roles and access" }, { value: "visibility", label: "Shared visibility of work" }] },
+      commerce: { id: "commerceFocus", title: "Which commerce activity are you setting up first?", help: "This optional follow-up helps focus the catalogue and order workflow.", optional: true, options: [{ value: "catalogue", label: "Building a product catalogue" }, { value: "orders", label: "Managing customer orders" }, { value: "fulfilment", label: "Payment checks and fulfilment" }] },
+    };
+    if (personalFollowUps[answers.goal]) followUps.push(personalFollowUps[answers.goal]);
+    if (answers.startingPoint === "moving") {
+      followUps.push({ id: "migrationScale", title: "How much information are you planning to move?", help: "This optional estimate helps keep a data-move plan proportionate.", optional: true, options: [{ value: "small", label: "A small set of records" }, { value: "medium", label: "Several hundred records" }, { value: "large", label: "A large or complex dataset" }] });
+    }
+  }
+  return [...base, ...followUps];
+}
 
 function buildRecommendations(scope: Scope, answers: Record<string, string>, assessment: Record<string, number>): Recommendation[] {
   if (scope === "platform") {
@@ -198,7 +225,7 @@ export function GuidedSetupPanel({ scope, organizationId, onNavigate }: { scope:
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const questions = scope === "platform" ? platformQuestions : personalQuestions;
+  const questions = useMemo(() => buildQuestions(scope, progress.answers), [scope, progress.answers]);
   const recommendations = useMemo(() => buildRecommendations(scope, progress.answers, assessment), [scope, progress.answers, assessment]);
   const isReview = progress.step >= questions.length;
   const decidedCount = recommendations.filter((item) => progress.decisions[item.key]).length;
@@ -221,7 +248,7 @@ export function GuidedSetupPanel({ scope, organizationId, onNavigate }: { scope:
         setProgress({
           answers: state?.answers && typeof state.answers === "object" ? state.answers : {},
           decisions: state?.decisions && typeof state.decisions === "object" ? state.decisions : {},
-          step: Number.isInteger(state?.step) ? Math.max(0, Math.min(questions.length, state.step)) : 0,
+          step: Number.isInteger(state?.step) ? Math.max(0, Math.min(buildQuestions(scope, state?.answers ?? {}).length, state.step)) : 0,
         });
         setVersion(result.progress.version);
       } else {
@@ -323,7 +350,7 @@ export function GuidedSetupPanel({ scope, organizationId, onNavigate }: { scope:
                       name={scope + "-" + currentQuestion.id}
                       value={option.value}
                       checked={progress.answers[currentQuestion.id] === option.value}
-                      onChange={() => setProgress((current) => ({ ...current, answers: { ...current.answers, [currentQuestion.id]: option.value }, decisions: current.answers[currentQuestion.id] === option.value ? current.decisions : {} }))}
+                      onChange={() => setProgress((current) => { const answers = { ...current.answers, [currentQuestion.id]: option.value }; const validIds = new Set(buildQuestions(scope, answers).map((question) => question.id)); const prunedAnswers = Object.fromEntries(Object.entries(answers).filter(([key]) => validIds.has(key))); return { ...current, answers: prunedAnswers, decisions: current.answers[currentQuestion.id] === option.value ? current.decisions : {} }; })}
                     />
                     <span>{option.label}</span>
                   </label>
@@ -331,17 +358,25 @@ export function GuidedSetupPanel({ scope, organizationId, onNavigate }: { scope:
               </div>
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                 <button type="button" disabled={progress.step === 0 || saving} onClick={() => setProgress((current) => ({ ...current, step: Math.max(0, current.step - 1) }))} className="rounded-lg border border-[#E2E1DC] px-4 py-2.5 text-xs font-semibold disabled:opacity-40">Back</button>
-                <button
-                  type="button"
-                  disabled={!progress.answers[currentQuestion.id] || saving}
-                  onClick={() => {
-                    const next = { ...progress, step: Math.min(questions.length, progress.step + 1) };
-                    void save(next, "step_completed");
-                  }}
-                  className="rounded-lg bg-[#111714] px-5 py-2.5 text-xs font-semibold text-white disabled:opacity-40"
-                >
-                  {saving ? "Saving…" : progress.step === questions.length - 1 ? "Review recommendations" : "Continue"}
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  {currentQuestion.optional && (
+                    <button type="button" disabled={saving} onClick={() => {
+                      const next = { ...progress, answers: { ...progress.answers, [currentQuestion.id]: "skipped" }, step: Math.min(questions.length, progress.step + 1) };
+                      void save(next, "step_completed");
+                    }} className="rounded-lg border border-[#E2E1DC] px-4 py-2.5 text-xs font-semibold text-[#475569] disabled:opacity-40">Skip for now</button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!progress.answers[currentQuestion.id] || saving}
+                    onClick={() => {
+                      const next = { ...progress, step: Math.min(questions.length, progress.step + 1) };
+                      void save(next, "step_completed");
+                    }}
+                    className="rounded-lg bg-[#111714] px-5 py-2.5 text-xs font-semibold text-white disabled:opacity-40"
+                  >
+                    {saving ? "Saving…" : progress.step === questions.length - 1 ? "Review recommendations" : "Continue"}
+                  </button>
+                </div>
               </div>
             </div>
           )}
