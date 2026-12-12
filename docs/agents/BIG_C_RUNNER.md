@@ -18,14 +18,14 @@ This is real scheduled automation, but it is a **checkpoint monitor**, not yet a
 
 ## First provider choice
 
-Cloudflare Workers AI is the first candidate because Core already deploys through Cloudflare and Cloudflare documents a 10,000-Neuron daily free allocation on Workers Free. The selected GLM-4.7-Flash model documents function calling and zero data retention. This is a limited free allocation, not unlimited inference; model availability and the account's permissions must be tested before enabling scheduled AI runs. The existing deployment token may not have Workers AI permission, so never assume that it does. If it lacks the scope, an authorized account owner must create a separate narrowly scoped token.
+Cloudflare Workers AI is the first candidate because Core already deploys through Cloudflare and Cloudflare documents a 10,000-Neuron daily free allocation on Workers Free. The selected GLM-4.7-Flash model documents function calling and zero data retention. This is a limited free allocation, not unlimited inference. The autonomous workflow requires separate `BIG_C_CLOUDFLARE_ACCOUNT_ID` and `BIG_C_CLOUDFLARE_API_TOKEN` repository secrets; it deliberately does not reuse the production deployment token. The token must be narrowly scoped to Workers AI inference.
 
 References: [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [GLM-4.7-Flash model](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/), [Function calling](https://developers.cloudflare.com/workers-ai/features/function-calling/).
 
 ## Execution phases
 
 1. **Checkpoint monitor — implemented in this PR.** Scheduled state validation and durable reporting.
-2. **Provider adapter — implemented in this PR.** Cloudflare Workers AI is the first adapter, using the OpenAI-compatible chat-completions endpoint and the function-calling-capable `@cf/zai-org/glm-4.7-flash` model. The adapter is provider-isolated and covered by mocked request/error tests. The existing Cloudflare account token must have Workers AI inference permission; the runner must never print or expose it.
+2. **Provider adapter — implemented in this PR.** Cloudflare Workers AI is the first adapter, using the OpenAI-compatible chat-completions endpoint and the function-calling-capable `@cf/zai-org/glm-4.7-flash` model. The adapter is provider-isolated and covered by mocked request/error tests. The dedicated Workers AI inference token is supplied only to trusted model-call steps; the runner must never print or expose it.
 3. **Restricted agent tools — implemented in PR #104.** The model can only read allowlisted files and submit a structured proposal. Path validation, size limits, isolated tests and a separate PR publisher are enforced.
 4. **Parallel task execution — implemented in PR #104.** The planner selects up to two independent tasks per run, workers run in parallel, and no more than four BIG C PRs may remain open at once. The first live run and end-to-end verification remain pending.
 5. **Release gates — implemented in PR #104.** Generated changes are PR-only; normal Core CI and human review remain mandatory. No auto-merge or production deployment occurs.
@@ -52,4 +52,4 @@ References: [Workers AI pricing](https://developers.cloudflare.com/workers-ai/pl
 
 ## Operational truth
 
-The scheduled workflow is an independent GitHub process and can run while ChatGPT is closed. It does not give the ChatGPT assistant the ability to create new conversations or guarantee continuous work. The next phase must add a real model-backed executor before describing BIG C as autonomously implementing tasks.
+The scheduled workflow is an independent GitHub process and can run while ChatGPT is closed. It does not give the ChatGPT assistant the ability to create new conversations or guarantee continuous work. The model-backed executor is implemented in PR #104. It must not be described as live until the dedicated secrets are configured and a controlled end-to-end run succeeds.
