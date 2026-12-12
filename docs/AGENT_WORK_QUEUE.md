@@ -2,6 +2,10 @@
 
 **Purpose:** Single operational queue for the 14-position AI-assisted leadership model. These are delegated role responsibilities, not claims of separate human employees.
 
+## Automatic continuation agent
+
+The mandatory task-boundary operating profile is `docs/agents/PROJECT_CONTINUATION_AGENT.md`. After every completed work item, the coordinating assistant must verify completion, reassess the roadmap and open risks, select the highest-value next task, define acceptance criteria, and begin the next safe action without waiting for another "keep going" instruction. This is an assistant-invoked workflow unless a separately configured and tested runtime event trigger exists; do not claim background automation otherwise.
+
 ## Operating rule
 
 The COO coordinates this queue, roadmap, deadlines and dependencies. Specialist leads own their deliverables and professional judgment. The Founder does not receive routine priority reports. Escalate only reserved decisions, material risk, legal/financial approval, identity verification, external credentials or actions that an authorized human must complete. Never bypass provider checks or invent approvals.
