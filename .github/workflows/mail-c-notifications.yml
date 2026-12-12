@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: mail-c-big-c-\${{ github.event.workflow_run.id }}
+  group: mail-c-big-c-${{ github.event.workflow_run.id }}
   cancel-in-progress: false
 jobs:
   notify-owner:
@@ -25,7 +25,7 @@ jobs:
           node-version: 22
       - name: Send verified project notification
         env:
-          MAIL_C_RESEND_API_KEY: \${{ secrets.MAIL_C_RESEND_API_KEY }}
-          MAIL_C_EVENT_PATH: \${{ github.event_path }}
+          MAIL_C_RESEND_API_KEY: ${{ secrets.MAIL_C_RESEND_API_KEY }}
+          MAIL_C_EVENT_PATH: ${{ github.event_path }}
         run: |
           node -e "import('./scripts/mail-c/send-notification.mjs').then(m => m.runMailC())"
