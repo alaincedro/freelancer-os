@@ -28,6 +28,8 @@ jobs:
         run: node --test scripts/big-c-coordinator.test.mjs
       - name: Test BIG C Cloudflare provider adapter
         run: node --test scripts/big-c/cloudflare-workers-ai.test.mjs
+      - name: Test BIG C autonomous runner policy
+        run: node --test scripts/big-c/agent-policy.test.mjs
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies
