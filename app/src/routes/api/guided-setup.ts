@@ -11,6 +11,11 @@ const EVENT_TYPES = new Set([
   "recommendation_deferred",
 ]);
 
+function recordCount(data: Record<string, unknown>, key: string) {
+  const value = data[key];
+  return Array.isArray(value) ? value.length : 0;
+}
+
 function validObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -31,9 +36,17 @@ export const Route = createFileRoute("/api/guided-setup")({
               .prepare("SELECT state_json AS state,status,version,updated_at AS updatedAt FROM platform_guided_setup WHERE owner_user_id=?")
               .bind(user.id)
               .first<{ state: string; status: string; version: number; updatedAt: string }>();
+            const [accounts, organizations] = await Promise.all([
+              database.prepare("SELECT COUNT(*) AS count FROM users WHERE plan!='demo'").first<{ count: number }>(),
+              database.prepare("SELECT COUNT(*) AS count FROM organizations").first<{ count: number }>(),
+            ]);
             return json({
               scope,
               progress: row ? { ...row, state: JSON.parse(row.state) } : null,
+              assessment: {
+                accounts: accounts?.count ?? 0,
+                organizations: organizations?.count ?? 0,
+              },
             });
           }
 
@@ -50,9 +63,27 @@ export const Route = createFileRoute("/api/guided-setup")({
             .prepare("SELECT state_json AS state,status,version,updated_at AS updatedAt FROM personal_guided_setup WHERE user_id=? AND organization_id=?")
             .bind(user.id, organizationId)
             .first<{ state: string; status: string; version: number; updatedAt: string }>();
+          const workspace = await database
+            .prepare("SELECT data_json FROM organization_workspaces WHERE organization_id=?")
+            .bind(organizationId)
+            .first<{ data_json: string }>();
+          let workspaceData: Record<string, unknown> = {};
+          if (workspace?.data_json) {
+            const parsed: unknown = JSON.parse(workspace.data_json);
+            if (validObject(parsed)) workspaceData = parsed;
+          }
           return json({
             scope,
             progress: row ? { ...row, state: JSON.parse(row.state) } : null,
+            assessment: {
+              clients: recordCount(workspaceData, "clients"),
+              leads: recordCount(workspaceData, "leads"),
+              projects: recordCount(workspaceData, "projects"),
+              tasks: recordCount(workspaceData, "tasks"),
+              proposals: recordCount(workspaceData, "savedProposals"),
+              expenses: recordCount(workspaceData, "expenses"),
+              products: recordCount(workspaceData, "digitalProducts"),
+            },
           });
         } catch (error) {
           console.error("Guided Setup progress could not be read", error);
