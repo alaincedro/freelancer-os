@@ -28,6 +28,7 @@ test("Guided Setup writes progress and its audit event in one version-checked ba
   assert.match(code, /function validProgressState/);
   assert.match(code, /function deriveStatus/);
   assert.match(code, /function deriveEvent/);
+  assert.match(code, /decisionsReset = decisionsChanged/);
   assert.match(code, /function questionIdsFor/);
   assert.match(code, /OPTIONAL_QUESTIONS/);
   assert.match(code, /answer !== "skipped" \|\| OPTIONAL_QUESTIONS/);
@@ -64,4 +65,5 @@ test("Guided Setup requires explicit recommendation decisions and does not apply
   assert.match(component, /function buildQuestions/);
   assert.match(component, /optional: true/);
   assert.match(component, /Skip for now/);
+  assert.match(component, /decisions: \{\}, step: 0/);
 });
