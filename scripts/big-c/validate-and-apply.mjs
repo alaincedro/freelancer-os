@@ -1,4 +1,5 @@
-import { readFile, writeFile, appendFile } from "node:fs/promises";
+import { readFile, writeFile, appendFile, mkdir } from "node:fs/promises";
+import { dirname } from "node:path";
 import { validateProposal } from "./agent-policy.mjs";
 
 const taskId = process.env.BIG_C_TASK_ID;
@@ -7,6 +8,7 @@ const errors = validateProposal(proposal, taskId);
 if (errors.length) throw new Error("Proposal validation failed: " + errors.join("; "));
 
 for (const file of proposal.files) {
+  await mkdir(dirname(file.path), { recursive: true });
   await writeFile(file.path, file.content, "utf8");
 }
 const changed = proposal.files.map((file) => file.path);
