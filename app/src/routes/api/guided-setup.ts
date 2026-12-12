@@ -1,15 +1,103 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { currentBlackUser, currentUser, db, json, readJson, sameOrigin } from "@/lib/accounts.server";
 
-const STATUSES = new Set(["not_started", "in_progress", "completed", "blocked"]);
 const EVENT_TYPES = new Set([
   "progress_saved",
   "step_completed",
-  "assessment_completed",
   "recommendation_approved",
   "recommendation_rejected",
   "recommendation_deferred",
 ]);
+
+const QUESTION_OPTIONS: Record<string, Record<string, string[]>> = {
+  personal: {
+    role: ["owner", "operations", "sales", "delivery", "finance", "team"],
+    goal: ["customers", "delivery", "profit", "team", "commerce"],
+    startingPoint: ["new", "existing", "moving"],
+  },
+  platform: {
+    focus: ["organizations", "activation", "workflows", "readiness"],
+    rollout: ["pilot", "staged", "broad"],
+    priority: ["trust", "simplicity", "speed", "consistency"],
+  },
+};
+
+const PERSONAL_RECOMMENDATIONS = new Set([
+  "customer_workflow", "delivery_workflow", "project_economics",
+  "team_workspace", "commerce_workflow", "migration_review", "workspace_basics",
+]);
+const PLATFORM_RECOMMENDATIONS = new Set([
+  "role_boundaries", "guided_rollout", "workflow_readiness",
+]);
+
+function validObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function recommendationKeys(scope: "personal" | "platform", answers: Record<string, string>) {
+  if (scope === "platform") return [...PLATFORM_RECOMMENDATIONS];
+  const keys: string[] = [];
+  if (answers.goal === "customers" || answers.role === "sales" || answers.role === "owner" || answers.role === "operations") keys.push("customer_workflow");
+  if (answers.goal === "delivery" || answers.role === "delivery" || answers.role === "operations") keys.push("delivery_workflow");
+  if (answers.goal === "profit" || answers.role === "finance" || answers.role === "owner") keys.push("project_economics");
+  if (answers.goal === "team" || answers.role === "team") keys.push("team_workspace");
+  if (answers.goal === "commerce") keys.push("commerce_workflow");
+  if (answers.startingPoint === "moving") keys.push("migration_review");
+  if (!keys.length) keys.push("workspace_basics");
+  return keys;
+}
+
+function validProgressState(value: unknown, scope: "personal" | "platform"): value is {
+  answers: Record<string, string>; decisions: Record<string, "approved" | "rejected" | "deferred">; step: number;
+} {
+  if (!validObject(value) || !validObject(value.answers) || !validObject(value.decisions)) return false;
+  const questionOptions = QUESTION_OPTIONS[scope];
+  const answerEntries = Object.entries(value.answers);
+  if (answerEntries.length > Object.keys(questionOptions).length ||
+      !answerEntries.every(([key, answer]) => !!questionOptions[key] && typeof answer === "string" && questionOptions[key].includes(answer))) return false;
+  const answers = value.answers as Record<string, string>;
+  const validKeys = new Set(recommendationKeys(scope, answers));
+  const decisions = Object.entries(value.decisions);
+  if (decisions.length > validKeys.size ||
+      !decisions.every(([key, decision]) => validKeys.has(key) && ["approved", "rejected", "deferred"].includes(String(decision)))) return false;
+  const questionCount = Object.keys(questionOptions).length;
+  return Number.isInteger(value.step) && Number(value.step) >= 0 && Number(value.step) <= questionCount &&
+    Object.keys(value).every((key) => ["answers", "decisions", "step"].includes(key));
+}
+
+function deriveStatus(state: { answers: Record<string, string>; decisions: Record<string, string>; step: number }, scope: "personal" | "platform") {
+  const questionCount = Object.keys(QUESTION_OPTIONS[scope]).length;
+  const keys = recommendationKeys(scope, state.answers);
+  return state.step === questionCount && keys.every((key) => !!state.decisions[key]) ? "completed" : "in_progress";
+}
+
+function deriveEvent(
+  previous: { answers: Record<string, string>; decisions: Record<string, string>; step: number } | null,
+  next: { answers: Record<string, string>; decisions: Record<string, string>; step: number },
+  requestedType: string,
+  requestedKey: unknown,
+  scope: "personal" | "platform",
+) {
+  if (requestedType === "progress_saved" && !requestedKey) return { type: "progress_saved", key: null, payload: JSON.stringify({ step: next.step }) };
+  if (requestedType === "step_completed" && next.step === (previous?.step ?? 0) + 1 &&
+      Object.keys(next.answers).length === Object.keys(previous?.answers ?? {}).length + 1 &&
+      Object.entries(previous?.answers ?? {}).every(([key, value]) => next.answers[key] === value)) {
+    return { type: "step_completed", key: null, payload: JSON.stringify({ step: next.step }) };
+  }
+  if (requestedType.startsWith("recommendation_") && typeof requestedKey === "string" &&
+      recommendationKeys(scope, next.answers).includes(requestedKey)) {
+    const keys = new Set([...Object.keys(previous?.decisions ?? {}), ...Object.keys(next.decisions)]);
+    const changed = [...keys].filter((key) => previous?.decisions[key] !== next.decisions[key]);
+    const decision = next.decisions[requestedKey];
+    const expectedType = decision === "approved" ? "recommendation_approved" :
+      decision === "rejected" ? "recommendation_rejected" :
+      decision === "deferred" ? "recommendation_deferred" : "";
+    if (changed.length === 1 && changed[0] === requestedKey && requestedType === expectedType) {
+      return { type: expectedType, key: requestedKey, payload: JSON.stringify({ decision, step: next.step }) };
+    }
+  }
+  return null;
+}
 
 function recordCount(data: Record<string, unknown>, key: string) {
   const value = data[key];
@@ -115,11 +203,10 @@ export const Route = createFileRoute("/api/guided-setup")({
         if (!sameOrigin(request)) return json({ error: "Request origin rejected." }, 403);
         try {
           const body = await readJson(request, 30_000);
-          if (!body || !validProgressState(body.state) || !STATUSES.has(String(body.status))) {
-            return json({ error: "Invalid Guided Setup progress." }, 400);
+          const scope = body?.scope === "platform" ? "platform" : "personal";
+          if (!body || !validProgressState(body.state, scope)) {
+            return json({ error: "Invalid Guided Setup answers or decisions." }, 400);
           }
-          const serialized = JSON.stringify(body.state);
-          if (serialized.length > 20_000) return json({ error: "Guided Setup progress is too large." }, 413);
           if (!Object.prototype.hasOwnProperty.call(body, "expectedVersion")) {
             return json({ error: "Progress version is required. Reload and try again." }, 428);
           }
@@ -128,61 +215,76 @@ export const Route = createFileRoute("/api/guided-setup")({
             return json({ error: "Invalid progress version." }, 400);
           }
           if (typeof body.eventType !== "string" || !EVENT_TYPES.has(body.eventType)) {
-            return json({ error: "A valid setup decision event is required." }, 400);
+            return json({ error: "A valid setup progress event is required." }, 400);
           }
-          const eventType = body.eventType;
-          const recommendationKey = typeof body.recommendationKey === "string"
-            ? body.recommendationKey.trim().slice(0, 100)
-            : null;
-          const eventPayload = validObject(body.eventPayload) ? JSON.stringify(body.eventPayload) : "{}";
-          if (eventPayload.length > 4_000) return json({ error: "Decision details are too large." }, 413);
-
-          const scope = body.scope === "platform" ? "platform" : "personal";
+          const serialized = JSON.stringify(body.state);
+          if (serialized.length > 20_000) return json({ error: "Guided Setup progress is too large." }, 413);
+          const status = deriveStatus(body.state, scope);
           const database = db();
           let actorId = "";
           let organizationId: string | null = null;
-          let saved: { version: number; updatedAt: string } | null = null;
+          let previousState: { answers: Record<string, string>; decisions: Record<string, string>; step: number } | null = null;
+          let updateStatement: D1PreparedStatement;
 
           if (scope === "platform") {
             const user = await currentBlackUser(request);
             if (!user || user.email_verified !== 1) return json({ error: "Not found." }, 404);
             actorId = user.id;
-            saved = expectedVersion === null
-              ? await database.prepare(
-                  "INSERT INTO platform_guided_setup (owner_user_id,state_json,status,version,updated_at) VALUES (?,?,?,1,datetime('now')) ON CONFLICT(owner_user_id) DO NOTHING RETURNING version,updated_at AS updatedAt",
-                ).bind(actorId, serialized, body.status).first<{ version: number; updatedAt: string }>()
-              : await database.prepare(
-                  "UPDATE platform_guided_setup SET state_json=?,status=?,version=version+1,updated_at=datetime('now') WHERE owner_user_id=? AND version=? RETURNING version,updated_at AS updatedAt",
-                ).bind(serialized, body.status, actorId, expectedVersion).first<{ version: number; updatedAt: string }>();
+            const row = await database.prepare(
+              "SELECT state_json AS state,version FROM platform_guided_setup WHERE owner_user_id=?",
+            ).bind(actorId).first<{ state: string; version: number }>();
+            if (expectedVersion === null ? !!row : !row || row.version !== expectedVersion) {
+              return json({ error: "Guided Setup changed elsewhere. Reload the latest progress before saving." }, 409);
+            }
+            if (row) previousState = JSON.parse(row.state);
+            updateStatement = expectedVersion === null
+              ? database.prepare(
+                  "INSERT INTO platform_guided_setup (owner_user_id,state_json,status,version,updated_at) VALUES (?,?,?,1,datetime('now'))",
+                ).bind(actorId, serialized, status)
+              : database.prepare(
+                  "UPDATE platform_guided_setup SET state_json=?,status=?,version=version+1,updated_at=datetime('now') WHERE owner_user_id=? AND version=?",
+                ).bind(serialized, status, actorId, expectedVersion);
           } else {
             const user = await currentUser(request);
             if (!user) return json({ error: "Sign in required." }, 401);
             actorId = user.id;
             organizationId = typeof body.organizationId === "string" ? body.organizationId : "";
             if (!organizationId || organizationId.length > 128) return json({ error: "Choose a workspace." }, 400);
-            const membership = await database
-              .prepare("SELECT 1 AS allowed FROM organization_memberships WHERE organization_id=? AND user_id=?")
-              .bind(organizationId, actorId)
-              .first<{ allowed: number }>();
+            const membership = await database.prepare(
+              "SELECT 1 AS allowed FROM organization_memberships WHERE organization_id=? AND user_id=?",
+            ).bind(organizationId, actorId).first<{ allowed: number }>();
             if (!membership) return json({ error: "You do not have access to this workspace." }, 403);
-            saved = expectedVersion === null
-              ? await database.prepare(
-                  "INSERT INTO personal_guided_setup (user_id,organization_id,state_json,status,version,updated_at) VALUES (?,?,?,?,1,datetime('now')) ON CONFLICT(user_id,organization_id) DO NOTHING RETURNING version,updated_at AS updatedAt",
-                ).bind(actorId, organizationId, serialized, body.status).first<{ version: number; updatedAt: string }>()
-              : await database.prepare(
-                  "UPDATE personal_guided_setup SET state_json=?,status=?,version=version+1,updated_at=datetime('now') WHERE user_id=? AND organization_id=? AND version=? RETURNING version,updated_at AS updatedAt",
-                ).bind(serialized, body.status, actorId, organizationId, expectedVersion).first<{ version: number; updatedAt: string }>();
+            const row = await database.prepare(
+              "SELECT state_json AS state,version FROM personal_guided_setup WHERE user_id=? AND organization_id=?",
+            ).bind(actorId, organizationId).first<{ state: string; version: number }>();
+            if (expectedVersion === null ? !!row : !row || row.version !== expectedVersion) {
+              return json({ error: "Guided Setup changed elsewhere. Reload the latest progress before saving." }, 409);
+            }
+            if (row) previousState = JSON.parse(row.state);
+            updateStatement = expectedVersion === null
+              ? database.prepare(
+                  "INSERT INTO personal_guided_setup (user_id,organization_id,state_json,status,version,updated_at) VALUES (?,?,?,?,1,datetime('now'))",
+                ).bind(actorId, organizationId, serialized, status)
+              : database.prepare(
+                  "UPDATE personal_guided_setup SET state_json=?,status=?,version=version+1,updated_at=datetime('now') WHERE user_id=? AND organization_id=? AND version=?",
+                ).bind(serialized, status, actorId, organizationId, expectedVersion);
           }
 
-          if (!saved) return json({ error: "Guided Setup changed elsewhere. Reload the latest progress before saving." }, 409);
+          const event = deriveEvent(previousState, body.state, body.eventType, body.recommendationKey, scope);
+          if (!event) return json({ error: "The requested event does not match the progress change. Reload and try again." }, 400);
 
-          {
-            await database.prepare(
-              "INSERT INTO guided_setup_events (id,scope,actor_user_id,organization_id,event_type,recommendation_key,payload_json) VALUES (?,?,?,?,?,?,?)",
-            ).bind(crypto.randomUUID(), scope, actorId, organizationId, eventType, recommendationKey, eventPayload).run();
-          }
+          const eventStatement = database.prepare(
+            "INSERT INTO guided_setup_events (id,scope,actor_user_id,organization_id,event_type,recommendation_key,payload_json) SELECT ?,?,?,?,?,?,? WHERE changes() > 0",
+          ).bind(crypto.randomUUID(), scope, actorId, organizationId, event.type, event.key, event.payload);
+          const results = await database.batch([updateStatement, eventStatement]);
+          const changed = Number(results[0]?.meta?.changes ?? 0);
+          if (changed !== 1) return json({ error: "Guided Setup changed elsewhere. Reload the latest progress before saving." }, 409);
 
-          return json({ ok: true, scope, version: saved.version, updatedAt: saved.updatedAt });
+          const version = expectedVersion === null ? 1 : expectedVersion + 1;
+          const saved = scope === "platform"
+            ? await database.prepare("SELECT updated_at AS updatedAt FROM platform_guided_setup WHERE owner_user_id=?").bind(actorId).first<{ updatedAt: string }>()
+            : await database.prepare("SELECT updated_at AS updatedAt FROM personal_guided_setup WHERE user_id=? AND organization_id=?").bind(actorId, organizationId).first<{ updatedAt: string }>();
+          return json({ ok: true, scope, version, updatedAt: saved?.updatedAt ?? new Date().toISOString() });
         } catch (error) {
           console.error("Guided Setup progress could not be saved", error);
           return json({ error: "Guided Setup progress could not be saved." }, 503);
