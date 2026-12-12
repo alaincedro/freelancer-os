@@ -43,6 +43,7 @@ import { Route as ApiAuthLoginRouteImport } from './routes/api/auth.login'
 import { Route as ApiAuthDemoLoginRouteImport } from './routes/api/auth.demo-login'
 import { Route as ApiAuthDeleteRouteImport } from './routes/api/auth.delete'
 import { Route as ApiAuthConsumeLinkRouteImport } from './routes/api/auth.consume-link'
+import { Route as ApiGuidedSetupRouteImport } from './routes/api/guided-setup'
 
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
@@ -215,6 +216,11 @@ const ApiAuthConsumeLinkRoute = ApiAuthConsumeLinkRouteImport.update({
   path: '/api/auth/consume-link',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGuidedSetupRoute = ApiGuidedSetupRouteImport.update({
+  id: '/api/guided-setup',
+  path: '/api/guided-setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -255,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/system/status': typeof ApiSystemStatusRoute
   '/api/workspace/export': typeof ApiWorkspaceExportRoute
+  '/api/guided-setup': typeof ApiGuidedSetupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -357,6 +364,7 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/system/status'
     | '/api/workspace/export'
+    | '/api/guided-setup'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -461,6 +469,7 @@ export interface RootRouteChildren {
   ApiBillingStatusRoute: typeof ApiBillingStatusRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiSystemStatusRoute: typeof ApiSystemStatusRoute
+  ApiGuidedSetupRoute: typeof ApiGuidedSetupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -703,6 +712,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthConsumeLinkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/guided-setup': {
+      id: '/api/guided-setup'
+      path: '/api/guided-setup'
+      fullPath: '/api/guided-setup'
+      preLoaderRoute: typeof ApiGuidedSetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -750,6 +766,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBillingStatusRoute: ApiBillingStatusRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiSystemStatusRoute: ApiSystemStatusRoute,
+  ApiGuidedSetupRoute: ApiGuidedSetupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
