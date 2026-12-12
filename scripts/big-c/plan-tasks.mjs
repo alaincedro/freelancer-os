@@ -109,7 +109,8 @@ async function main() {
     throw new Error("Task planner returned no text (finish_reason: " + finishReason + "). Check model output limits and Workers AI response metadata.");
   }
   const parsed = parseJson(content);
-  const tasks = validateTasks(parsed.tasks, queue, [...openPrsAll, ...completedBigCPrs], blackDashboard);
+  const candidates = Array.isArray(parsed.tasks) ? parsed.tasks : [];
+  const tasks = validateTasks(candidates, queue, [...openPrsAll, ...completedBigCPrs], blackDashboard);
   const selected = tasks;
   const skipped = Array.isArray(parsed.skipped_human_tasks) ? parsed.skipped_human_tasks.filter((item) => item && typeof item.queue_evidence === "string" && queue.includes(item.queue_evidence) && typeof item.reason === "string").slice(0, 30) : [];
   const plannerNote = selected.length
