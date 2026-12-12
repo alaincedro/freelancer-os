@@ -27,5 +27,5 @@ test("team workspace GET joins session, membership and workspace in one D1 query
 
 test("workspace GET preserves the existing session cookie parser", () => {
   assert.match(accounts, /export function sessionToken\(request: Request\)/);
-  assert.match(accounts, /return cookieToken\(request\)/);
+  assert.match(accounts, /return readSessionCookie\(request\)/);
 });

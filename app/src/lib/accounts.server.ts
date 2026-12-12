@@ -1,4 +1,5 @@
 import { bindings } from "./bindings.server";
+import { isAuthorizedBlackPrincipal, readSessionCookie } from "./black-auth";
 
 const encoder = new TextEncoder();
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
@@ -150,17 +151,8 @@ export function clearBlackSessionCookie() {
   return "core_black_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0";
 }
 
-function cookieToken(request: Request, cookieName = "fos_session") {
-  const cookie = request.headers.get("cookie") || "";
-  const entry = cookie
-    .split(";")
-    .map((v) => v.trim())
-    .find((v) => v.startsWith(`${cookieName}=`));
-  return entry?.slice(`${cookieName}=`.length) || null;
-}
-
 export function sessionToken(request: Request) {
-  return cookieToken(request);
+  return readSessionCookie(request);
 }
 
 export async function createSession(userId: string) {
@@ -175,7 +167,7 @@ export async function createSession(userId: string) {
 }
 
 export async function currentUser(request: Request) {
-  const token = cookieToken(request);
+  const token = readSessionCookie(request);
   if (!token || token.length > 128) return null;
   const tokenHash = await sha256(token);
   const user = await db()
@@ -188,15 +180,15 @@ export async function currentUser(request: Request) {
 }
 
 export async function currentBlackUser(request: Request) {
-  const token = cookieToken(request, "core_black_session");
+  const token = readSessionCookie(request, "core_black_session");
   if (!token || token.length > 128) return null;
   const tokenHash = await sha256(token);
   const user = await db()
     .prepare("SELECT u.id, u.email, u.plan, u.email_verified FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.plan!='demo'")
     .bind(tokenHash, Math.floor(Date.now() / 1000))
     .first<{ id: string; email: string; plan: string; email_verified: number }>();
-  const ownerEmail = (bindings() as ReturnType<typeof bindings> & { BLACK_OWNER_EMAIL?: string }).BLACK_OWNER_EMAIL?.trim().toLowerCase();
-  if (!ownerEmail || !user || user.email_verified !== 1 || user.email.toLowerCase() !== ownerEmail) return null;
+  const ownerEmail = (bindings() as ReturnType<typeof bindings> & { BLACK_OWNER_EMAIL?: string }).BLACK_OWNER_EMAIL;
+  if (!isAuthorizedBlackPrincipal(user, ownerEmail)) return null;
   return user;
 }
 
