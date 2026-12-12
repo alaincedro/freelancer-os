@@ -9,7 +9,7 @@
 - **Default branch:** `main`
 - **Continuation agent:** `docs/agents/PROJECT_CONTINUATION_AGENT.md`
 - **Operating queue:** `docs/AGENT_WORK_QUEUE.md`
-- **Last verified snapshot:** 12 December 2026, 14:12 UTC. Revalidate checks and production before relying on this snapshot.
+- **Last verified snapshot:** 12 December 2026, 14:16 UTC. Revalidate checks and production before relying on this snapshot.
 
 ## Resume protocol
 1. Read this file and `docs/agents/PROJECT_CONTINUATION_AGENT.md`.
@@ -54,6 +54,13 @@
 ### Repository housekeeping
 - **PR #1:** closed as superseded. The current `.github/workflows/ci.yml` on `main` provides the maintained typecheck, Core tests, workspace package tests, production build and performance-budget checks.
 
+### PR #99 — Black verification token scope
+- **Status:** merged to `main`.
+- **PR:** https://github.com/alaincedro/core/pull/99
+- **Merge commit / current main SHA:** `71de2fa97d8e166577a4db2ef6145b6c01809dbf`.
+- **CI:** PR run `48984293349` (run #324) and main push run `48984391142` (run #325) completed successfully.
+- **Fix:** `/api/black/verify-email` now scopes atomic verification-token consumption to the configured, non-demo Black owner. A customer verification token submitted to the Black endpoint is no longer consumed before rejection.
+
 ### Remaining P0 security acceptance
 - Automated anonymous/invalid-customer-cookie and cross-origin checks are deployed and passing.
 - **Still open:** controlled valid-session acceptance with a customer-only profile, a Black-owner-only profile and both sessions in one profile, including independent logout behavior.
@@ -61,9 +68,9 @@
 - Do not mark session isolation fully accepted until this human-run test passes. Do not request or store passwords, cookies, magic links or session tokens in chat.
 
 ### Production release status
-- **Current main SHA:** `ed0d98d653de40c96c5ea73279600abfdff25f3f`.
-- **Core CI:** PR run `48983078583` and main push run `48983767970` completed successfully.
-- **Cloudflare deploy:** run `48983177856` (run #117) completed successfully, including deployment, production endpoint checks, Lighthouse and signed release reporting.
+- **Current main SHA:** `71de2fa97d8e166577a4db2ef6145b6c01809dbf`.
+- **Core CI:** PR run `48983078583`, main push run `48983767970`, and PR #99/main runs `48984293349` / `48984391142` completed successfully.
+- **Cloudflare deploy:** run `48983177856` (run #117) completed successfully, including deployment, production endpoint checks, Lighthouse and signed release reporting. After PR #99, run `48984391146` (run #118) deployed the token-scope fix and passed production endpoint verification; Lighthouse and final signed release recording were still running at the last check.
 - A direct HTTP/DNS probe from this execution environment could not resolve `core.crt.rw`; this is an environment limitation, not evidence of an outage. GitHub Actions successfully reached production and verified the live endpoints.
 
 **Next action:** complete the controlled valid-session test using the acceptance guide. If the result is clean, record the evidence in the work queue and move to the next P0 acceptance gate. If any customer-only session reaches a Black data API or a Black-only session authenticates a customer API, stop and treat it as a security incident.
