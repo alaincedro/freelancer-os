@@ -24,7 +24,7 @@ export function parseCheckpoint(markdown) {
 }
 
 export function validateQueueReference(checkpoint, queue) {
-  const prNumber = checkpoint.pr.match(/\\/pull\\/(\\d+)$/)?.[1];
+  const prNumber = checkpoint.pr.match(/\/pull\/(\d+)$/)?.[1];
   return Boolean(prNumber && new RegExp("\\bPR\\s*#?" + prNumber + "\\b").test(queue));
 }
 
