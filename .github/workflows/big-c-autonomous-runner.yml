@@ -185,7 +185,7 @@ jobs:
             const proposal = JSON.parse(fs.readFileSync("validated/proposal.json", "utf8"));
             const taskId = process.env.BIG_C_TASK_ID;
             const allowed = (path) =>
-              path.startsWith("docs/") ||
+              (/^docs\/(product|design|experience|guides|quality|accessibility)\//i.test(path)) ||
               path === "app/src/styles.css" ||
               path.startsWith("app/src/components/") ||
               (path.startsWith("app/tests/") && !/(auth|black|billing|payment|session|security)/i.test(path));
