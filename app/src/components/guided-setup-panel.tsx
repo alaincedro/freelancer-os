@@ -117,27 +117,35 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
       {
         key: "role_boundaries",
         title: "Review organization roles and access",
-        reason: answers.focus === "organizations" || answers.priority === "trust"
-          ? "Your answers put organization access or trust first."
-          : `${assessment.accounts || 0} accounts and ${assessment.organizations || 0} organizations currently exist; access boundaries should be reviewed before wider rollout.`,
+        reason: answers.organizationModel === "multiple" || answers.organizationModel === "external"
+          ? "You expect multiple organizations or external collaborators, so membership boundaries need particular care."
+          : answers.focus === "organizations" || answers.priority === "trust"
+            ? "Your answers put organization access or trust first."
+            : `${assessment.accounts || 0} accounts and ${assessment.organizations || 0} organizations currently exist; access boundaries should be reviewed before wider rollout.`,
         impact: "Review owner, admin and member permissions before changing shared settings. No permissions are changed by this recommendation.",
         target: "organizations", targetLabel: "Review organizations",
       },
       {
         key: "guided_rollout",
         title: "Use a measured Guided Setup rollout",
-        reason: answers.rollout === "pilot"
-          ? "You selected a small-group pilot."
-          : answers.rollout === "staged"
-            ? "You selected staged rollout by organization."
-            : "A platform-wide plan still needs readiness checks and a controlled release sequence.",
+        reason: answers.activationAudience === "new"
+          ? "You want to focus the first activation journey on new users."
+          : answers.activationAudience === "existing"
+            ? "You want to improve activation for existing users."
+            : answers.rollout === "pilot"
+              ? "You selected a small-group pilot."
+              : answers.rollout === "staged"
+                ? "You selected staged rollout by organization."
+                : "A platform-wide plan still needs readiness checks and a controlled release sequence.",
         impact: "Define a pilot group, success criteria, support route and rollback plan before enabling setup for more users.",
         target: "operations", targetLabel: "Review operations",
       },
       {
         key: "workflow_readiness",
         title: "Validate the connected business workflow",
-        reason: "CORE is designed around linked customer, sales, delivery and operational records. Validate the existing records and workflow before adding templates or modules.",
+        reason: answers.workflowFocus
+          ? `You identified the ${answers.workflowFocus} workflow as the first one to validate.`
+          : "CORE is designed around linked customer, sales, delivery and operational records. Validate the existing records and workflow before adding templates or modules.",
         impact: "Check the current workflow and canonical records before recommending templates or additional modules.",
         target: "capabilities", targetLabel: "Review capabilities",
       },
@@ -149,9 +157,15 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
     recommendations.push({
       key: "customer_workflow",
       title: "Start with Leads and the Client directory",
-      reason: assessment.clients || assessment.leads
-        ? `Your workspace already contains ${assessment.clients || 0} clients and ${assessment.leads || 0} leads.`
-        : "Your role or primary goal involves customer relationships.",
+      reason: answers.customerFocus === "followup"
+        ? "You want a more reliable way to manage customer follow-ups."
+        : answers.customerFocus === "qualification"
+          ? "You want a clearer process for qualifying and tracking leads."
+          : answers.customerFocus === "history"
+            ? "You want customer and client history to stay connected."
+            : assessment.clients || assessment.leads
+              ? `Your workspace already contains ${assessment.clients || 0} clients and ${assessment.leads || 0} leads.`
+              : "Your role or primary goal involves customer relationships.",
       impact: "Review the current records first, then use the lead-to-client workflow so customer history stays connected rather than creating duplicates.",
       target: "Leads", targetLabel: "Open Leads",
     });
@@ -160,9 +174,15 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
     recommendations.push({
       key: "delivery_workflow",
       title: "Set up Projects, Tasks and Milestones",
-      reason: assessment.projects || assessment.tasks
-        ? `Your workspace already contains ${assessment.projects || 0} projects and ${assessment.tasks || 0} tasks.`
-        : "Your answers indicate that coordinating delivery is important.",
+      reason: answers.deliveryFocus === "planning"
+        ? "You want more structure around project and milestone planning."
+        : answers.deliveryFocus === "ownership"
+          ? "You want clearer task ownership and follow-through."
+          : answers.deliveryFocus === "progress"
+            ? "You want a better view of delivery progress."
+            : assessment.projects || assessment.tasks
+              ? `Your workspace already contains ${assessment.projects || 0} projects and ${assessment.tasks || 0} tasks.`
+              : "Your answers indicate that coordinating delivery is important.",
       impact: "Review existing projects and tasks before creating more. Keep owners, due dates and delivery progress connected.",
       target: "Projects", targetLabel: "Open Projects",
     });
@@ -171,7 +191,13 @@ function buildRecommendations(scope: Scope, answers: Record<string, string>, ass
     recommendations.push({
       key: "project_economics",
       title: "Review Pricing and Time & Profit",
-      reason: "You want clearer visibility into pricing, time or costs.",
+      reason: answers.profitFocus === "pricing"
+        ? "You want to improve how work is priced."
+        : answers.profitFocus === "costs"
+          ? "You want clearer visibility into project costs."
+          : answers.profitFocus === "time"
+            ? "You want to understand time and labour used on projects."
+            : "You want clearer visibility into pricing, time or costs.",
       impact: "Confirm your cost assumptions first. CORE's contribution figures are estimates and are not a replacement for accounting.",
       target: "Time & Profit", targetLabel: "Open Time & Profit",
     });
