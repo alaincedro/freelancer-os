@@ -16,7 +16,7 @@
 - **Task ID:** `BIGC-RUNNER-001`.
 - **Status:** `IN_PROGRESS` — checkpoint monitor and scheduled workflow are implemented in PR #102; latest CI verification and merge remain.
 - **Branch:** `big-c/runner-foundation`.
-- **Implementation commit:** `7778b6ac641c6de66b745e0a7dc3c3476f727300`.
+- **Implementation commit:** `4bfb89a8ac56043441c7600bf2310e926221a0a4`.
 - **PR:** https://github.com/alaincedro/core/pull/102.
 - **CI:** awaiting PR workflow run for the latest head.
 - **Scope:** scheduled/manual GitHub Actions checkpoint monitor; validates handoff fields and queue-to-PR linkage; reports state in the Actions summary. No model calls or code execution.
