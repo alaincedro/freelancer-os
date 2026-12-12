@@ -16,12 +16,13 @@
 - **Task ID:** `BIGC-RUNNER-003`.
 - **Status:** `IN_PROGRESS` — restricted parallel task planner, model worker, isolated proposal validation and PR-only publisher are implemented in PR #104; CI and live workflow verification remain.
 - **Branch:** `big-c/autonomous-executor-foundation`.
-- **Implementation commit:** `d5f830f76603b975ba53e67bc224540a86c296bd`.
-- **PR:** pending creation after static review of the workflow and test integration.
+- **Implementation commit:** `903c3d8a6df0c106405dd866f1845f05ad1d21e1`.
+- **PR:** https://github.com/alaincedro/core/pull/104.
 - **Scope:** schedule-driven GitHub Actions agent. Planner selects up to two independent repository-only tasks; workers run in parallel; model can only read allowlisted files and submit structured proposals; a separate validation job applies and tests proposals; a separate publisher creates review PRs.
 - **Safety boundaries:** no model shell/network/GitHub write token; no auth, session, billing, payment, migrations, server API, workflow or deployment edits; no auto-merge or auto-deploy; maximum two workers and four open BIG C PRs.
 - **Credential blocker:** the workflow requires dedicated GitHub Actions repository secrets `BIG_C_CLOUDFLARE_ACCOUNT_ID` and `BIG_C_CLOUDFLARE_API_TOKEN`. Do not reuse the production deployment token. The authorized account owner must configure a narrowly scoped Workers AI inference token. Until then, the schedule safely pauses.
-- **Next action:** complete static review, run the new policy tests in Core CI, open PR #104, verify full CI and workflow syntax. Then run a controlled end-to-end test after the dedicated secrets are configured.
+- **CI:** run `48992517549` was pending at last check for head `903c3d8a6df0c106405dd866f1845f05ad1d21e1`; recheck the latest run after every subsequent push.
+- **Next action:** resolve any remaining CI/workflow issues, then merge only after all checks pass. Configure the dedicated Workers AI secrets and run a controlled end-to-end test.
 - **Acceptance:** two independent task proposals can run in parallel; only allowlisted files pass validation; tests run without AI or GitHub write credentials; publishing creates separate PRs; open PR cap and human approval boundaries work; no direct main writes or production deployment.
 
 ### Completed milestone — BIGC-RUNNER-001
