@@ -107,11 +107,13 @@ async function main() {
   ];
 
   let proposal = null;
+  let toolCallCount = 0;
+  let lastValidationErrors = [];
   for (let turn = 0; turn < 6 && !proposal; turn += 1) {
     const response = await provider.chatCompletion({
       messages,
       tools,
-      tool_choice: "auto",
+      tool_choice: "required",
       max_completion_tokens: 3200,
       temperature: 0.1,
     });
@@ -119,6 +121,7 @@ async function main() {
     if (!message) throw new Error("Model returned an empty response.");
     messages.push(message);
     const calls = message.tool_calls || [];
+    toolCallCount += calls.length;
     if (calls.length === 0) {
       messages.push({ role: "user", content: "Your previous response did not submit a tool call. Continue the task now: use read_file to inspect the relevant implementation, then call propose_changes with the complete safe repository-only change. Do not answer in prose and do not attempt human-only checks." });
       continue;
@@ -146,6 +149,7 @@ async function main() {
         };
         const errors = validateProposal(candidate, task.task_id);
         if (errors.length) {
+          lastValidationErrors = errors;
           result = { ok: false, validation_errors: errors };
         } else {
           proposal = candidate;
@@ -164,7 +168,7 @@ async function main() {
   }
 
   if (!proposal) {
-    const message = "No validated change proposal was produced after six attempts. The worker did not submit an acceptable repository-only change; no files were published.";
+    const message = "No validated change proposal was produced after six attempts. Tool calls attempted: " + toolCallCount + ". " + (lastValidationErrors.length ? "Last proposal issues: " + lastValidationErrors.join("; ") : "The model did not submit a valid proposal.") + " No files were published.";
     console.log(message);
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, message + "\n");
     process.exitCode = 2;
