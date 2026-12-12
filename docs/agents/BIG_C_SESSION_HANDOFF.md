@@ -14,15 +14,19 @@
 ## Active task checkpoint — BIGC-RUNNER-003
 
 - **Task ID:** `BIGC-RUNNER-003`.
-- **Status:** `IN_PROGRESS` — restricted parallel task planner, model worker, isolated proposal validation and PR-only publisher are implemented in PR #104; CI and live workflow verification remain.
+- **Status:** `BLOCKED` — the restricted parallel autonomous executor is merged and its workflow is active, but live AI execution is paused until dedicated Workers AI secrets are configured.
 - **Branch:** `big-c/autonomous-executor-foundation`.
-- **Implementation commit:** `903c3d8a6df0c106405dd866f1845f05ad1d21e1`.
-- **PR:** https://github.com/alaincedro/core/pull/104.
-- **Scope:** schedule-driven GitHub Actions agent. Planner selects up to two independent repository-only tasks; workers run in parallel; model can only read allowlisted files and submit structured proposals; a separate validation job applies and tests proposals; a separate publisher creates review PRs.
+- **Implementation head:** `e4aab808213f7a5a1a1f5fed4c645c6458527532`.
+- **PR:** https://github.com/alaincedro/core/pull/104 — merged.
+- **Merge commit:** `f99cb45fed890c9ceaae8da3f963470afdd030d8`.
+- **PR CI:** run `48992622448` completed successfully.
+- **Main CI:** run `48992752400` was in progress at the last check.
+- **Production deployment:** run `48992752447` was in progress at the last check; this PR changed tests/docs and automation, not application runtime behaviour.
+- **Workflow:** `.github/workflows/big-c-autonomous-runner.yml` is active; schedule is six times daily, with manual dispatch also available.
+- **Scope:** planner selects up to two independent repository-only tasks; workers run in parallel; model tools are restricted to allowlisted reads and structured proposals; a separate validation job runs fixed tests; a separate publisher creates review PRs.
 - **Safety boundaries:** no model shell/network/GitHub write token; no auth, session, billing, payment, migrations, server API, workflow or deployment edits; no auto-merge or auto-deploy; maximum two workers and four open BIG C PRs.
-- **Credential blocker:** the workflow requires dedicated GitHub Actions repository secrets `BIG_C_CLOUDFLARE_ACCOUNT_ID` and `BIG_C_CLOUDFLARE_API_TOKEN`. Do not reuse the production deployment token. The authorized account owner must configure a narrowly scoped Workers AI inference token. Until then, the schedule safely pauses.
-- **CI:** run `48992517549` was pending at last check for head `903c3d8a6df0c106405dd866f1845f05ad1d21e1`; recheck the latest run after every subsequent push.
-- **Next action:** resolve any remaining CI/workflow issues, then merge only after all checks pass. Configure the dedicated Workers AI secrets and run a controlled end-to-end test.
+- **Credential blocker:** create repository secrets `BIG_C_CLOUDFLARE_ACCOUNT_ID` and `BIG_C_CLOUDFLARE_API_TOKEN`. Use a dedicated, narrowly scoped Workers AI inference token; never reuse the production deployment token or paste secrets into ChatGPT.
+- **Next action:** after an authorized account owner configures those two secrets in GitHub repository Settings → Secrets and variables → Actions, let the next scheduled run test inference and create up to two independent task PRs. Verify the workflow summary and each PR's CI.
 - **Acceptance:** two independent task proposals can run in parallel; only allowlisted files pass validation; tests run without AI or GitHub write credentials; publishing creates separate PRs; open PR cap and human approval boundaries work; no direct main writes or production deployment.
 
 ### Completed milestone — BIGC-RUNNER-001
