@@ -266,7 +266,7 @@ jobs:
               body,
               draft: false,
             });
-            fs.writeFileSync("big-c-published-" + taskId + ".json", JSON.stringify({ task_id: taskId, title: proposal.title, summary: proposal.summary, status: "Submitted for review", pr_url: pr.data.html_url, pr_number: pr.data.number }, null, 2));
+            fs.writeFileSync("big-c-published-" + taskId + ".json", JSON.stringify({ task_id: taskId, title: process.env.BIG_C_TASK_TITLE, summary: proposal.summary, status: "Submitted for review", pr_url: pr.data.html_url, pr_number: pr.data.number }, null, 2));
             core.summary.addHeading("Platform progress submitted for review");
             core.summary.addLink(pr.data.title, pr.data.html_url);
             core.summary.addRaw("\nTask " + taskId + " is awaiting review and Core CI.\n");
