@@ -56,13 +56,16 @@ function validProgressState(value: unknown, scope: "personal" | "platform"): val
   if (answerEntries.length > Object.keys(questionOptions).length ||
       !answerEntries.every(([key, answer]) => !!questionOptions[key] && typeof answer === "string" && questionOptions[key].includes(answer))) return false;
   const answers = value.answers as Record<string, string>;
+  const questionIds = Object.keys(questionOptions);
+  const questionCount = questionIds.length;
+  if (!Number.isInteger(value.step) || Number(value.step) < 0 || Number(value.step) > questionCount) return false;
+  if (!questionIds.slice(0, Number(value.step)).every((key) => typeof answers[key] === "string")) return false;
   const validKeys = new Set(recommendationKeys(scope, answers));
   const decisions = Object.entries(value.decisions);
   if (decisions.length > validKeys.size ||
       !decisions.every(([key, decision]) => validKeys.has(key) && ["approved", "rejected", "deferred"].includes(String(decision)))) return false;
-  const questionCount = Object.keys(questionOptions).length;
-  return Number.isInteger(value.step) && Number(value.step) >= 0 && Number(value.step) <= questionCount &&
-    Object.keys(value).every((key) => ["answers", "decisions", "step"].includes(key));
+  if (decisions.length > 0 && Number(value.step) !== questionCount) return false;
+  return Object.keys(value).every((key) => ["answers", "decisions", "step"].includes(key));
 }
 
 function deriveStatus(state: { answers: Record<string, string>; decisions: Record<string, string>; step: number }, scope: "personal" | "platform") {
