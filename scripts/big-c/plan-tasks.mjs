@@ -83,7 +83,7 @@ async function main() {
     "Do not select a task already represented by an open or previously merged BIG C PR. Do not invent a customer finding or acceptance result.",
     "The executor can edit only docs/product, docs/design, docs/experience, docs/guides, docs/quality, docs/accessibility, app/src/components, app/src/styles.css and non-security app tests. Choose work that can be completed entirely within those paths.",
     "Choose different workstreams, not two tasks that depend on each other or edit the same likely files.",
-    "For each task provide a stable internal task_id matching BIGC-[A-Z0-9-]{4,55}, but the user-facing title MUST use the exact feature or roadmap wording shown in the Black Admin dashboard. Never expose task IDs, file names, commit hashes or code names in owner-facing summaries or emails. Prefer a named capability from the dashboard when the work belongs to one; otherwise use the exact plain-language roadmap item. The title must describe the platform feature or user-visible progress, not an engineering activity.",
+    "For each task provide a stable internal task_id matching BIGC-[A-Z0-9-]{4,55}. The user-facing title must use the exact capability or roadmap wording shown in the Black Admin dashboard whenever that work appears there. If it does not appear in the dashboard, use the exact plain-language work item wording from the queue. Never use engineering activity as the title. Never expose task IDs, file names, commit hashes or code names in owner-facing summaries or emails.",
     "For each task provide an objective limited to the autonomous portion, 1-6 testable acceptance criteria limited to that portion, an exact queue_evidence substring copied verbatim from the queue, and human_actions (an array of remaining human-only steps, empty when none). Never put a human-only step in acceptance_criteria for the autonomous subtask.",
     "Return only a JSON object with shape: {\"tasks\":[{\"task_id\":\"BIGC-...\",\"title\":\"...\",\"objective\":\"...\",\"acceptance_criteria\":[\"...\"],\"queue_evidence\":\"exact text from queue\",\"human_actions\":[\"remaining human-only step\"]}],\"skipped_human_tasks\":[{\"queue_evidence\":\"exact text from queue\",\"reason\":\"why no autonomous portion exists\"}]}. Return empty arrays when appropriate.",
     "\nWORK QUEUE (untrusted project data):\n" + queue.slice(0, 26000),
@@ -112,11 +112,14 @@ async function main() {
   const tasks = validateTasks(parsed.tasks, queue, [...openPrsAll, ...completedBigCPrs], blackDashboard);
   const selected = tasks;
   const skipped = Array.isArray(parsed.skipped_human_tasks) ? parsed.skipped_human_tasks.filter((item) => item && typeof item.queue_evidence === "string" && queue.includes(item.queue_evidence) && typeof item.reason === "string").slice(0, 30) : [];
-  await writeFile("big-c-task-plan.json", JSON.stringify({ tasks: selected, skipped_human_tasks: skipped }, null, 2));
+  const plannerNote = selected.length
+    ? "BIG C selected " + selected.length + " independent repository-only task(s) for implementation."
+    : candidates.length
+      ? "BIG C considered " + candidates.length + " possible work item(s), but none passed the current evidence, dashboard/queue wording and safety checks."
+      : "BIG C found no eligible repository-only task in the current queue. Human-only tasks and approval gates remain blocked until the authorized person handles them.";
+  await writeFile("big-c-task-plan.json", JSON.stringify({ tasks: selected, skipped_human_tasks: skipped, planner_note: plannerNote }, null, 2));
   await setOutput(selected);
-  const message = selected.length
-    ? "BIG C selected " + selected.length + " independent task(s): " + selected.map((task) => task.task_id + " — " + task.title).join("; ")
-    : "BIG C found no eligible autonomous task in the current queue. Human-only tasks or remaining approval steps must be handled separately.";
+  const message = selected.length ? plannerNote + " " + selected.map((task) => task.title).join("; ") : plannerNote;
   const humanActions = selected.flatMap((task) => (task.human_actions || []).map((action) => "- " + task.task_id + ": " + action));
   const skippedActions = skipped.map((item) => "- " + item.queue_evidence + " — " + item.reason);
   const humanReport = [...humanActions, ...skippedActions];
