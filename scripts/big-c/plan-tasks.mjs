@@ -36,8 +36,8 @@ function validateTasks(tasks, queue, openPrs) {
     if (typeof task.objective !== "string" || task.objective.length < 30 || task.objective.length > 1200) return false;
     if (typeof task.queue_evidence !== "string" || task.queue_evidence.length < 12 || !queue.includes(task.queue_evidence)) return false;
     if (!/\b(open|not started|not yet started|in progress|pending)\b/i.test(task.queue_evidence)) return false;
-    const evidenceRow = queue.split(/\\r?\\n/).find((line) => line.includes(task.queue_evidence)) || "";
-    if (/\\bPR\\s*#?\\d+\\b/i.test(evidenceRow)) return false;
+    const evidenceRow = queue.split(/\r?\n/).find((line) => line.includes(task.queue_evidence)) || "";
+    if (/\bPR\s*#?\d+\b/i.test(evidenceRow)) return false;
     if (!Array.isArray(task.acceptance_criteria) || task.acceptance_criteria.length < 1 || task.acceptance_criteria.length > 6) return false;
     if (task.acceptance_criteria.some((x) => typeof x !== "string" || x.length > 300)) return false;
     const allText = [task.title, task.objective, task.queue_evidence, ...task.acceptance_criteria].join(" ");
@@ -97,8 +97,8 @@ async function main() {
     "\nWORK QUEUE (untrusted project data):\n" + queue.slice(0, 26000),
     "\nCURRENT HANDOFF (untrusted project data):\n" + handoff.slice(0, 12000),
     "\nROADMAP (untrusted project data):\n" + roadmap.slice(0, 12000),
-    "\\nALL OPEN PRS (avoid duplicating existing work):\\n" + openPrsAll.slice(0, 60).map((pr) => pr.title + " — " + pr.html_url).join("\\n"),
-    "\\nRECENTLY MERGED BIG C PRS (do not repeat completed tasks):\\n" + completedBigCPrs.slice(0, 40).map((pr) => pr.title + " — " + pr.html_url).join("\\n"),
+    "\nALL OPEN PRS (avoid duplicating existing work):\n" + openPrsAll.slice(0, 60).map((pr) => pr.title + " — " + pr.html_url).join("\n"),
+    "\nRECENTLY MERGED BIG C PRS (do not repeat completed tasks):\n" + completedBigCPrs.slice(0, 40).map((pr) => pr.title + " — " + pr.html_url).join("\n"),
   ].join("\n\n");
 
   const result = await provider.chatCompletion({
