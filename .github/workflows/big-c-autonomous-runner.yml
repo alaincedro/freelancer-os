@@ -2,8 +2,13 @@ name: BIG C Autonomous Task Runner
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "23 1,5,9,13,17,21 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/big-c/**"
+      - "docs/AGENT_WORK_QUEUE.md"
+      - "docs/MASTER_EXECUTION_ROADMAP.md"
+      - "docs/agents/**"
 
 permissions:
   contents: read
@@ -256,4 +261,28 @@ jobs:
             core.summary.addHeading("BIG C opened a review PR");
             core.summary.addLink(pr.data.title, pr.data.html_url);
             core.summary.addRaw("\nTask " + taskId + " is awaiting review and Core CI.\n");
+            await core.summary.write();
+
+
+  continue:
+    name: Continue with the next eligible tasks
+    needs: [plan, publish]
+    if: needs.plan.outputs.has_tasks == 'true' && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch the next autonomous batch
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: "big-c-autonomous-runner.yml",
+              ref: "main",
+            });
+            core.summary.addRaw("Next BIG C batch dispatched. Execution stops automatically when no eligible tasks remain or a run fails validation/provider checks.\n");
             await core.summary.write();
