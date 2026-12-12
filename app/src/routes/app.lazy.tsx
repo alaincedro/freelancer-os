@@ -8,6 +8,7 @@ import {
 } from "@/lib/project-economics";
 import { validWorkspaceData } from "@/lib/workspace-validation";
 import { BrandLogo } from "@/components/brand-logo";
+import { DataTable } from "@/components/data-table";
 import { buildMyDayActions } from "@/lib/my-day";
 import { toCsv } from "@/lib/csv-export";
 import { calculateQuotationTotals } from "@/lib/quotations";
@@ -114,6 +115,7 @@ function Workspace() {
   const [clients, setClients] = useState<Client[]>([]);
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
   const [clientSearch, setClientSearch] = useState("");
+  const [leadView, setLeadView] = useState<"table" | "cards">("table");
   const [leads, setLeads] = useState<Lead[]>([]);
   const [savedProposals, setSavedProposals] = useState<SavedProposal[]>([]);
   const [historySearch, setHistorySearch] = useState("");
@@ -2856,7 +2858,42 @@ function Workspace() {
                       <h2 className="text-xl font-semibold">Lead pipeline</h2>
                       <span className="text-xs text-[#62635F]">{leads.length} opportunities</span>
                     </div>
-                    <div className="mt-5 space-y-3">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                      <div className="inline-flex rounded-lg border border-[#E2E1DC] bg-[#F8F8F6] p-1" role="group" aria-label="Lead view">
+                        <button type="button" aria-pressed={leadView === "table"} onClick={() => setLeadView("table")} className={`rounded-md px-3 py-2 text-xs font-semibold ${leadView === "table" ? "bg-white text-[#047857] shadow-sm" : "text-[#62635F]"}`}>Table</button>
+                        <button type="button" aria-pressed={leadView === "cards"} onClick={() => setLeadView("cards")} className={`rounded-md px-3 py-2 text-xs font-semibold ${leadView === "cards" ? "bg-white text-[#047857] shadow-sm" : "text-[#62635F]"}`}>Cards</button>
+                      </div>
+                      <span className="text-[11px] text-[#62635F]">Use Table to scan, search, sort and customise columns. Switch to Cards for lead actions.</span>
+                    </div>
+                    {leadView === "table" ? (
+                      <DataTable
+                        ariaLabel="Lead pipeline records"
+                        searchPlaceholder="Search name, company, email, owner or stage…"
+                        emptyMessage="No leads match your search."
+                        getRowKey={(row) => row.id}
+                        rows={leads.map((lead) => ({
+                          id: lead.id,
+                          name: lead.name,
+                          company: lead.company || "—",
+                          email: lead.email || "—",
+                          source: lead.source,
+                          value: lead.value,
+                          followUp: lead.nextFollowUp || "—",
+                          owner: lead.assigneeEmail || "Unassigned",
+                          stage: lead.status,
+                        }))}
+                        columns={[
+                          { key: "name", label: "Contact", getValue: (row) => row.name },
+                          { key: "company", label: "Company", getValue: (row) => row.company },
+                          { key: "email", label: "Email", getValue: (row) => row.email },
+                          { key: "source", label: "Source", getValue: (row) => row.source },
+                          { key: "value", label: `Potential value (${currency})`, getValue: (row) => row.value, render: (row) => row.value > 0 ? money(row.value, currency) : "Not estimated" },
+                          { key: "followUp", label: "Next follow-up", getValue: (row) => row.followUp },
+                          { key: "owner", label: "Owner", getValue: (row) => row.owner },
+                          { key: "stage", label: "Stage", getValue: (row) => row.stage },
+                        ]}
+                      />
+                    ) : <div className="mt-5 space-y-3">
                       {leads.length ? leads.map((lead) => (
                         <article key={lead.id} className="rounded-xl border border-[#E2E1DC] p-4">
                           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -2892,7 +2929,7 @@ function Workspace() {
                           </div>
                         </article>
                       )) : <p className="rounded-xl bg-[#F8F8F6] p-4 text-sm text-[#62635F]">No enquiries yet. Add your first lead to start tracking opportunities and follow-ups.</p>}
-                    </div>
+                    </div>}
                   </div>
                 </div>
               </div>
