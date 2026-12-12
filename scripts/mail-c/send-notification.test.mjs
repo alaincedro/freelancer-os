@@ -78,3 +78,22 @@ test("reports no completed feature honestly when no eligible work was available"
   assert.match(message.text, /customer interviews/i);
   assert.doesNotMatch(message.text, /BIGC-/);
 });
+
+test("sends a separate plain-language completion update when a reviewed feature is merged", () => {
+  const mergedEvent = {
+    action: "closed",
+    pull_request: {
+      number: 120,
+      merged: true,
+      title: "[BIG C] BIGC-UX-001: Lead pipeline",
+      html_url: "https://github.com/alaincedro/core/pull/120",
+      base: { ref: "main" },
+    },
+  };
+  const message = buildMailCMessage(mergedEvent);
+  assert.match(message.subject, /Feature implementation merged: Lead pipeline/);
+  assert.match(message.text, /merged into the main platform branch/i);
+  assert.match(message.text, /Production availability is not confirmed/);
+  assert.match(message.html, /github.com\/alaincedro\/core\/pull\/120/);
+  assert.doesNotMatch(message.text, /BIGC-UX-001/);
+});
