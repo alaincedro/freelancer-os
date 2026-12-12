@@ -65,7 +65,8 @@ async function main() {
     read("docs/MASTER_EXECUTION_ROADMAP.md"),
     openPullRequests(),
   ]);
-  const bigCPrs = openPrs.filter((pr) => pr.title.toLowerCase().startsWith("[big c]"));
+  const bigCPrs = openPrs.filter((pr) => pr.state === "open" && pr.title.toLowerCase().startsWith("[big c]"));
+  const completedBigCPrs = openPrs.filter((pr) => pr.merged_at && pr.title.toLowerCase().startsWith("[big c]"));
   if (bigCPrs.length >= 4) {
     const message = "BIG C has reached its four-open-PR safety limit. Review/merge existing work before more autonomous tasks are started.";
     console.log(message);
@@ -84,7 +85,7 @@ async function main() {
     "Select up to two independent, repository-only engineering tasks for BIG C to implement in parallel.",
     "Use only tasks explicitly present in the work queue. Prefer the highest priority and the strongest dependency-ready tasks.",
     "Exclude anything requiring human interviews, observation, customer consent, external account access, credentials, money, legal or privacy approval, merchant setup, identity checks, security acceptance, production data access, destructive migration, production deployment, or a strategic decision.",
-    "Do not select a task already represented by an open BIG C PR. Do not invent a customer finding or acceptance result.",
+    "Do not select a task already represented by an open or previously merged BIG C PR. Do not invent a customer finding or acceptance result.",
     "The executor can edit only documentation, app/src/components, app/src/styles.css and non-security app tests. Choose work that can be completed entirely within those paths.",
     "Choose different workstreams, not two tasks that depend on each other or edit the same likely files.",
     "For each task provide a stable task_id matching BIGC-[A-Z0-9-]{4,55}, a concise title, objective, 1-6 testable acceptance criteria, and an exact queue_evidence substring copied verbatim from the queue.",
@@ -106,7 +107,7 @@ async function main() {
   const content = result.choices[0]?.message?.content;
   if (typeof content !== "string") throw new Error("Task planner returned no text.");
   const parsed = parseJson(content);
-  const tasks = validateTasks(parsed.tasks, queue, bigCPrs);
+  const tasks = validateTasks(parsed.tasks, queue, [...bigCPrs, ...completedBigCPrs]);
   const selected = tasks.slice(0, Math.max(0, 4 - bigCPrs.length));
   await writeFile("big-c-task-plan.json", JSON.stringify({ tasks: selected }, null, 2));
   await setOutput(selected);
