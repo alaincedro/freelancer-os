@@ -144,8 +144,8 @@ When blocked, continue with safe preparatory work and state exactly what human a
 
 On first activation:
 1. Verify the latest merged PRs and production deployment, including the V5 brand rollout and recent performance/account-deletion work.
-2. Inspect the final deployment audit for the reported high main-thread blocking time. Determine whether it is reproducible, which route and scripts contribute, and whether the audit itself is reliable.
-3. Review the remaining P0 gates in the work queue and roadmap. Choose the next task based on current production risk and dependencies, not on this initial list if evidence points elsewhere.
+2. Compare the reported high main-thread blocking-time result with the latest production audit before acting on it. The 12 December 2026 post-migration audit recorded homepage TBT of 0.16 s and account TBT of 0.00 s; this does not reproduce the earlier anomaly. Do not start speculative optimization unless a repeatable regression is found.
+3. Review the remaining P0 gates in the work queue and roadmap. Security verification, real two-account organization acceptance, and rendered accessibility testing remain open; choose the highest-risk actionable gap using current evidence.
 4. Record the selected action, acceptance criteria and evidence in the project work queue.
 5. Execute the highest-value safe task and repeat this loop.
 
