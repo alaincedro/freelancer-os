@@ -20,6 +20,18 @@ function validObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+function validProgressState(value: unknown): value is Record<string, unknown> {
+  if (!validObject(value) || !validObject(value.answers) || !validObject(value.decisions)) return false;
+  if (!Number.isInteger(value.step) || Number(value.step) < 0 || Number(value.step) > 10) return false;
+  const answers = Object.entries(value.answers);
+  const decisions = Object.entries(value.decisions);
+  return answers.length <= 10 &&
+    answers.every(([key, answer]) => /^[a-zA-Z][a-zA-Z0-9_]{0,39}$/.test(key) && typeof answer === "string" && answer.length <= 100) &&
+    decisions.length <= 20 &&
+    decisions.every(([key, decision]) => /^[a-zA-Z][a-zA-Z0-9_]{0,79}$/.test(key) && ["approved", "rejected", "deferred"].includes(String(decision))) &&
+    Object.keys(value).every((key) => ["answers", "decisions", "step"].includes(key));
+}
+
 export const Route = createFileRoute("/api/guided-setup")({
   server: {
     handlers: {
@@ -103,7 +115,7 @@ export const Route = createFileRoute("/api/guided-setup")({
         if (!sameOrigin(request)) return json({ error: "Request origin rejected." }, 403);
         try {
           const body = await readJson(request, 30_000);
-          if (!body || !validObject(body.state) || !STATUSES.has(String(body.status))) {
+          if (!body || !validProgressState(body.state) || !STATUSES.has(String(body.status))) {
             return json({ error: "Invalid Guided Setup progress." }, 400);
           }
           const serialized = JSON.stringify(body.state);
@@ -115,9 +127,10 @@ export const Route = createFileRoute("/api/guided-setup")({
           if (expectedVersion !== null && (typeof expectedVersion !== "number" || !Number.isSafeInteger(expectedVersion) || expectedVersion < 1)) {
             return json({ error: "Invalid progress version." }, 400);
           }
-          const eventType = typeof body.eventType === "string" && EVENT_TYPES.has(body.eventType)
-            ? body.eventType
-            : null;
+          if (typeof body.eventType !== "string" || !EVENT_TYPES.has(body.eventType)) {
+            return json({ error: "A valid setup decision event is required." }, 400);
+          }
+          const eventType = body.eventType;
           const recommendationKey = typeof body.recommendationKey === "string"
             ? body.recommendationKey.trim().slice(0, 100)
             : null;
@@ -163,7 +176,7 @@ export const Route = createFileRoute("/api/guided-setup")({
 
           if (!saved) return json({ error: "Guided Setup changed elsewhere. Reload the latest progress before saving." }, 409);
 
-          if (eventType) {
+          {
             await database.prepare(
               "INSERT INTO guided_setup_events (id,scope,actor_user_id,organization_id,event_type,recommendation_key,payload_json) VALUES (?,?,?,?,?,?,?)",
             ).bind(crypto.randomUUID(), scope, actorId, organizationId, eventType, recommendationKey, eventPayload).run();
