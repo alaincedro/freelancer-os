@@ -107,12 +107,12 @@ async function main() {
   ];
 
   let proposal = null;
-  for (let turn = 0; turn < 8 && !proposal; turn += 1) {
+  for (let turn = 0; turn < 4 && !proposal; turn += 1) {
     const response = await provider.chatCompletion({
       messages,
       tools,
       tool_choice: "auto",
-      max_completion_tokens: 3500,
+      max_completion_tokens: 2000,
       temperature: 0.1,
     });
     const message = response.choices[0]?.message;
