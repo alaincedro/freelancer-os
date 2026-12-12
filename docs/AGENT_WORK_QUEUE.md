@@ -75,6 +75,15 @@ The AI-assisted team cannot complete a merchant identity check, submit personal 
 
 PR #74 separated Black and customer session cookies and authentication endpoints. PR #75 removed the configured owner email from the public Black entry page. Both changes are merged and their production deployment workflows succeeded. The Founder confirmed the two-tab production sign-in/session behaviour works on 12 December 2026. Server/API negative tests remain in the security hardening queue. `/black` is still reachable by URL; a Cloudflare Access perimeter is not configured and must not be described as complete.
 
+## Black security verification update — 12 December 2026
+
+- PR #99 merged the owner-scoped Black verification-token consumption fix. The Black verification endpoint now only consumes tokens belonging to the configured, non-demo Black owner.
+- PR #100 merged the refreshed BIG C handoff and release evidence.
+- Production deployment #118 completed successfully for main SHA `71de2fa97d8e166577a4db2ef6145b6c01809dbf`; its workflow run is https://github.com/alaincedro/core/actions/runs/48984391146.
+- Main CI run #327 passed for merge commit `c0d2a0e5f31ce89f7ee5991d597aa446119f4cf9`: https://github.com/alaincedro/core/actions/runs/48986932372.
+- The next security acceptance remains human-controlled: verify valid customer-only, Black-owner-only and combined sessions, including independent logout, using `docs/security/BLACK_SESSION_ISOLATION_ACCEPTANCE.md`. Do not claim complete isolation until this passes.
+- The latest handoff refresh is being checked by main CI run #328: https://github.com/alaincedro/core/actions/runs/48987187144.
+
 ## Queue hygiene
 
 - Mark a task complete only when the stated evidence exists.
