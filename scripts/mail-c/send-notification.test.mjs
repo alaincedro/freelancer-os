@@ -95,9 +95,12 @@ test("sends a separate plain-language completion update when a reviewed feature 
     },
   };
   const message = buildMailCMessage(mergedEvent);
-  assert.match(message.subject, /Feature implementation merged: Lead pipeline/);
+  assert.match(message.subject, /Progress update: Lead pipeline merged/);
   assert.match(message.text, /merged into the main platform after review/i);
-  assert.match(message.text, /Production deployment and production acceptance are not confirmed/);\n  assert.match(message.text, /WHAT CHANGED/);\n  assert.match(message.text, /Lead pipeline now guides the team/);\n  assert.match(message.text, /NEXT ACTION/);
+  assert.match(message.text, /Production deployment and production acceptance are not confirmed/);
+  assert.match(message.text, /WHAT CHANGED/);
+  assert.match(message.text, /Lead pipeline now guides the team/);
+  assert.match(message.text, /NEXT ACTION/);
   assert.match(message.html, /github.com\/alaincedro\/core\/pull\/120/);
   assert.doesNotMatch(message.text, /BIGC-UX-001/);
 });
