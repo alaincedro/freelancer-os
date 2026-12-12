@@ -17,7 +17,7 @@ export function parseCheckpoint(markdown) {
   const taskId = uncode(capture(markdown, "Task ID"));
   const status = uncode(capture(markdown, "Status")).match(/^(NOT_STARTED|IN_PROGRESS|BLOCKED|DONE)\b/)?.[1] ?? "";
   const branch = uncode(capture(markdown, "Branch"));
-  const commit = uncode(capture(markdown, "Head commit"));
+  const commit = uncode(capture(markdown, "Implementation commit"));
   const pr = capture(markdown, "PR").match(/https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+/)?.[0] ?? "";
   const nextAction = capture(markdown, "Next action").replace(/`/g, "").trim();
   return { taskId, status, branch, commit, pr, nextAction };
