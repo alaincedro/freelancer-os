@@ -43,7 +43,7 @@ Official references:
 - [GLM-4.7-Flash model capabilities](https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/)
 - [Cloudflare function calling](https://developers.cloudflare.com/workers-ai/features/function-calling/)
 
-The workflow deliberately does **not** reuse the production deployment token. It requires separate GitHub Actions repository secrets named `BIG_C_CLOUDFLARE_ACCOUNT_ID` and `BIG_C_CLOUDFLARE_API_TOKEN`. The token should be narrowly scoped to Workers AI inference only. These secrets are available only to trusted planning/implementation steps and are never included in model messages, generated files, artifacts or logs. Until those dedicated secrets exist, the scheduled workflow safely reports that BIG C is paused.
+The workflow deliberately does **not** reuse the production deployment token. It requires separate GitHub Actions repository secrets named `BIG_C_CLOUDFLARE_ACCOUNT_ID` and `BIG_C_CLOUDFLARE_API_TOKEN`. Use the account-scoped `Workers AI Read` permission only; Cloudflare documents this permission as accepted for model inference. Do not grant Workers Scripts, D1, R2, billing or account-administration permissions. These secrets are available only to trusted planning/implementation steps and are never included in model messages, generated files, artifacts or logs. Until those dedicated secrets exist, the scheduled workflow safely reports that BIG C is paused.
 
 ## Security model
 
