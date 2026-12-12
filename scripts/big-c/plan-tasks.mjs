@@ -1,5 +1,6 @@
 import { writeFile, appendFile } from "node:fs/promises";
 import { createCloudflareWorkersAIProvider } from "./cloudflare-workers-ai.mjs";
+import { isEligibleQueueEvidence } from "./queue-evidence.mjs";
 
 const repo = process.env.GITHUB_REPOSITORY || "alaincedro/core";
 const model = process.env.BIG_C_MODEL || "@cf/zai-org/glm-4.7-flash";
@@ -33,10 +34,7 @@ function validateTasks(tasks, queue, openPrs, blackDashboard) {
     seen.add(task.task_id);
     if (typeof task.title !== "string" || task.title.length < 8 || task.title.length > 120 || (!blackDashboard.includes(task.title) && !queue.includes(task.title))) return false;
     if (typeof task.objective !== "string" || task.objective.length < 30 || task.objective.length > 1200) return false;
-    if (typeof task.queue_evidence !== "string" || task.queue_evidence.length < 12 || !queue.includes(task.queue_evidence)) return false;
-    if (!/\b(open|not started|not yet started|in progress|pending)\b/i.test(task.queue_evidence)) return false;
-    const evidenceRow = queue.split(/\r?\n/).find((line) => line.includes(task.queue_evidence)) || "";
-    if (/\bPR\s*#?\d+\b/i.test(evidenceRow)) return false;
+    if (!isEligibleQueueEvidence(task.queue_evidence, queue)) return false;
     if (!Array.isArray(task.acceptance_criteria) || task.acceptance_criteria.length < 1 || task.acceptance_criteria.length > 6) return false;
     if (task.acceptance_criteria.some((x) => typeof x !== "string" || x.length > 300)) return false;
     if (task.human_actions !== undefined && (!Array.isArray(task.human_actions) || task.human_actions.length > 8 || task.human_actions.some((x) => typeof x !== "string" || x.length > 300))) return false;

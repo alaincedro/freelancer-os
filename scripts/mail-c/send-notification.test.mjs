@@ -88,7 +88,7 @@ test("sends a separate plain-language completion update when a reviewed feature 
       number: 120,
       merged: true,
       title: "[BIG C] BIGC-UX-001: Lead pipeline",
-      body: "## BIG C autonomous task proposal",
+      body: "## BIG C autonomous task proposal\n\n## Summary\nLead pipeline now guides the team through consistent follow-up.",
       head: { ref: "big-c/auto-lead-pipeline-120" },
       html_url: "https://github.com/alaincedro/core/pull/120",
       base: { ref: "main" },
@@ -96,8 +96,8 @@ test("sends a separate plain-language completion update when a reviewed feature 
   };
   const message = buildMailCMessage(mergedEvent);
   assert.match(message.subject, /Feature implementation merged: Lead pipeline/);
-  assert.match(message.text, /merged into the main platform branch/i);
-  assert.match(message.text, /Production availability is not confirmed/);
+  assert.match(message.text, /merged into the main platform after review/i);
+  assert.match(message.text, /Production deployment and production acceptance are not confirmed/);\n  assert.match(message.text, /WHAT CHANGED/);\n  assert.match(message.text, /Lead pipeline now guides the team/);\n  assert.match(message.text, /NEXT ACTION/);
   assert.match(message.html, /github.com\/alaincedro\/core\/pull\/120/);
   assert.doesNotMatch(message.text, /BIGC-UX-001/);
 });
