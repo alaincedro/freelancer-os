@@ -356,7 +356,7 @@ export function GuidedSetupPanel({ scope, organizationId }: { scope: Scope; orga
                       <button
                         key={decision}
                         type="button"
-                        disabled={saving}
+                        disabled={saving || progress.decisions[item.key] === decision}
                         onClick={() => {
                           const next = { ...progress, decisions: { ...progress.decisions, [item.key]: decision } };
                           void save(next, decision === "approved" ? "recommendation_approved" : decision === "rejected" ? "recommendation_rejected" : "recommendation_deferred", item.key);
