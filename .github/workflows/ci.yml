@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Test BIG C runtime coordinator
+        run: node --test scripts/big-c-coordinator.test.mjs
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
       - name: Install dependencies
