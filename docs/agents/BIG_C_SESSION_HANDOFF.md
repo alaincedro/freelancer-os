@@ -9,15 +9,16 @@
 - **Default branch:** `main`
 - **Continuation agent:** `docs/agents/PROJECT_CONTINUATION_AGENT.md`
 - **Operating queue:** `docs/AGENT_WORK_QUEUE.md`
-- **Last verified snapshot:** 12 December 2026, 15:11 UTC. Revalidate checks and production before relying on this snapshot.
+- **Last verified snapshot:** 12 December 2026, 15:12 UTC. Revalidate checks and production before relying on this snapshot.
 
 ## Active task checkpoint — PR #101
 - **Task ID:** `DESIGN-TOKENS-001`.
-- **Status:** `DONE` for implementation and CI; PR review/merge remains open.
+- **Status:** `IN_PROGRESS` — implementation and PR CI are complete; review, merge and post-merge verification remain.
 - **Branch:** `big-c/semantic-design-token-foundation`.
 - **Head commit:** `5fd3f229e350e8234ac71c66545ba5e77ad54cfd`.
 - **PR:** https://github.com/alaincedro/core/pull/101.
-- **CI:** run `48989364913` completed successfully: https://github.com/alaincedro/core/actions/runs/48989364913.
+- **CI:** PR run `48989364913` completed successfully: https://github.com/alaincedro/core/actions/runs/48989364913.
+- **Current base:** PR #101 was opened against main `46a5d2b`; main has since advanced to `044558c6d55365ddd353d59c13d27e1d4b264a41` with the task-per-chat continuity docs. Recheck mergeability and required checks against current main before merging.
 - **Scope:** additive semantic light/dark color roles, spacing, radii, shadows, typography, line-height and motion tokens in `app/src/styles.css`; no mass migration of existing components.
 - **Not yet done:** PR merge, production deployment, rendered visual/accessibility review and component migration.
 - **Next action:** inspect all PR checks and diff, merge only if the branch is current and required checks pass; then continue the measured design-system migration.
