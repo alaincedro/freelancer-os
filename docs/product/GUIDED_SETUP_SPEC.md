@@ -86,6 +86,20 @@ Where a recommendation changes shared settings, identify the scope and affected 
 
 The question sequence and number of steps are adaptive; this five-part outline describes the lifecycle, not a fixed questionnaire.
 
+## Benchmark-informed experience principles
+
+The cross-category product benchmark is documented in `docs/product/COMPETITIVE_PRODUCT_BENCHMARK.md`. Guided Setup should adapt these proven patterns without copying competitor interfaces or creating unnecessary complexity:
+
+- **Task-led activation:** help the user reach one meaningful outcome quickly; do not make feature discovery the goal.
+- **Actionable checklist:** every step has a clear purpose, completion condition and direct route to the relevant CORE screen.
+- **Progressive rollout:** recommend a small, useful starting workflow first; present advanced modules only when the user's answers justify them.
+- **Reusable workflow starters:** where a validated CORE workflow template exists, recommend it with a preview of what it creates or changes. Do not create duplicate customers, projects or other canonical records.
+- **Contextual learning:** explain a feature at the point where it becomes relevant, with concise help and an optional deeper guide.
+- **Role-relevant workspace:** recommendations and onboarding tasks must reflect the user's actual role, organisation and permissions.
+- **No feature-count optimisation:** do not recommend a module simply because a competitor offers it. Recommendations must map to a stated user need or a verified operational gap.
+
+A guided exercise may use clearly identified sample data only when it is isolated, reversible and cannot be mistaken for real customer or financial records.
+
 ## Acceptance criteria
 
 - Black Admin and ordinary users receive distinct experiences with server-enforced access boundaries.
