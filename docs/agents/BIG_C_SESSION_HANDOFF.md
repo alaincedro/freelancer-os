@@ -9,7 +9,27 @@
 - **Default branch:** `main`
 - **Continuation agent:** `docs/agents/PROJECT_CONTINUATION_AGENT.md`
 - **Operating queue:** `docs/AGENT_WORK_QUEUE.md`
-- **Last verified snapshot:** 12 December 2026, 14:16 UTC. Revalidate checks and production before relying on this snapshot.
+- **Last verified snapshot:** 12 December 2026, 15:11 UTC. Revalidate checks and production before relying on this snapshot.
+
+## Active task checkpoint — PR #101
+- **Task ID:** `DESIGN-TOKENS-001`.
+- **Status:** `DONE` for implementation and CI; PR review/merge remains open.
+- **Branch:** `big-c/semantic-design-token-foundation`.
+- **Head commit:** `5fd3f229e350e8234ac71c66545ba5e77ad54cfd`.
+- **PR:** https://github.com/alaincedro/core/pull/101.
+- **CI:** run `48989364913` completed successfully: https://github.com/alaincedro/core/actions/runs/48989364913.
+- **Scope:** additive semantic light/dark color roles, spacing, radii, shadows, typography, line-height and motion tokens in `app/src/styles.css`; no mass migration of existing components.
+- **Not yet done:** PR merge, production deployment, rendered visual/accessibility review and component migration.
+- **Next action:** inspect all PR checks and diff, merge only if the branch is current and required checks pass; then continue the measured design-system migration.
+
+## Task-per-chat recovery protocol
+- Each ChatGPT conversation owns one active BIG C task. The task must have a stable ID, objective, acceptance criteria, branch/PR/commit, status and next action.
+- Before starting implementation, write or confirm the task checkpoint in this handoff and queue.
+- Allowed statuses: `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `DONE`.
+- A task is `DONE` only when its acceptance criteria and required evidence are satisfied. A PR being opened or code being committed is not enough.
+- If a conversation ends while the task is not `DONE`, the next conversation must resume that same task first. Do not select a new task, redo completed steps, or treat the previous chat ending as task completion.
+- The user starts the next chat and sends the standard resume instruction below. BIG C cannot independently detect inactivity, create a ChatGPT conversation, or transfer execution to it.
+- After the active task reaches `DONE`, record its evidence, close its checkpoint, and select the next highest-priority task. That next task belongs in the next conversation under the one-task-per-chat convention.
 
 ## Resume protocol
 1. Read this file and `docs/agents/PROJECT_CONTINUATION_AGENT.md`.
