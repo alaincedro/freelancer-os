@@ -8,6 +8,7 @@ import {
 } from "@/lib/project-economics";
 import { validWorkspaceData } from "@/lib/workspace-validation";
 import { BrandLogo } from "@/components/brand-logo";
+import { GuidedSetupPanel } from "@/components/guided-setup-panel";
 import { buildMyDayActions } from "@/lib/my-day";
 import { toCsv } from "@/lib/csv-export";
 import { calculateQuotationTotals } from "@/lib/quotations";
@@ -2594,7 +2595,8 @@ function Workspace() {
               </div>
             )}
             {section === "More" && (
-              <div>
+              <div className="space-y-6">
+                {account && account.plan !== "demo" && activeOrganizationId && <GuidedSetupPanel scope="personal" organizationId={activeOrganizationId} />}
                 <div className="mb-7 max-w-2xl">
                   <p className="text-xs font-semibold uppercase tracking-[.18em] text-[#059669]">TOOLS WHEN YOU NEED THEM</p>
                   <h2 className="mt-2 text-3xl font-semibold tracking-tight">Everything else, out of your way.</h2>
