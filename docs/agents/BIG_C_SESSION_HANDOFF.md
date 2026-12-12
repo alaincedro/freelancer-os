@@ -9,7 +9,7 @@
 - **Default branch:** `main`
 - **Continuation agent:** `docs/agents/PROJECT_CONTINUATION_AGENT.md`
 - **Operating queue:** `docs/AGENT_WORK_QUEUE.md`
-- **Last verified snapshot:** 12 December 2026, 14:06 UTC. Revalidate checks and production before relying on this snapshot.
+- **Last verified snapshot:** 12 December 2026, 14:12 UTC. Revalidate checks and production before relying on this snapshot.
 
 ## Resume protocol
 1. Read this file and `docs/agents/PROJECT_CONTINUATION_AGENT.md`.
@@ -38,11 +38,21 @@
 ### PR #96 — Live Black API negative smoke checks
 - **Status:** merged to `main`.
 - **PR:** https://github.com/alaincedro/core/pull/96
-- **Merge commit / current main SHA at snapshot:** `0495ee7cd8e52e909806d59c4ccf9353fcb43c52`.
+- **Merge commit:** `0495ee7cd8e52e909806d59c4ccf9353fcb43c52`.
 - **CI:** run `48983078583` (run #319) completed successfully.
 - **Production deploy:** run `48983177856` (run #117) completed successfully.
 - **Verified live checks:** Black overview, audit and release APIs returned HTTP 404 for both anonymous requests and requests carrying an invalid customer `fos_session` cookie. Cross-origin POSTs to Black magic-link, consume-link, verify-email and logout returned HTTP 403. Production endpoint verification passed and the release event was recorded in Black.
 - **Mobile Lighthouse:** homepage score 87, FCP/LCP 3.04 s, TBT 0.13 s, CLS 0.000; account score 88, FCP/LCP 3.05 s, TBT 0.00 s, CLS 0.022.
+
+### PR #97 — Live session acceptance guide
+- **Status:** merged to `main`.
+- **PR:** https://github.com/alaincedro/core/pull/97
+- **Merge commit / current main SHA:** `ed0d98d653de40c96c5ea73279600abfdff25f3f`.
+- **CI:** PR run `48983648769` (run #320) and main push run `48983767970` (run #321) completed successfully.
+- **Scope:** `docs/security/BLACK_SESSION_ISOLATION_ACCEPTANCE.md`, work-queue status and this handoff now describe the remaining valid-session human acceptance.
+
+### Repository housekeeping
+- **PR #1:** closed as superseded. The current `.github/workflows/ci.yml` on `main` provides the maintained typecheck, Core tests, workspace package tests, production build and performance-budget checks.
 
 ### Remaining P0 security acceptance
 - Automated anonymous/invalid-customer-cookie and cross-origin checks are deployed and passing.
@@ -51,8 +61,8 @@
 - Do not mark session isolation fully accepted until this human-run test passes. Do not request or store passwords, cookies, magic links or session tokens in chat.
 
 ### Production release status
-- **Current main SHA:** `0495ee7cd8e52e909806d59c4ccf9353fcb43c52`.
-- **Core CI:** run `48983078583` completed successfully.
+- **Current main SHA:** `ed0d98d653de40c96c5ea73279600abfdff25f3f`.
+- **Core CI:** PR run `48983078583` and main push run `48983767970` completed successfully.
 - **Cloudflare deploy:** run `48983177856` (run #117) completed successfully, including deployment, production endpoint checks, Lighthouse and signed release reporting.
 - A direct HTTP/DNS probe from this execution environment could not resolve `core.crt.rw`; this is an environment limitation, not evidence of an outage. GitHub Actions successfully reached production and verified the live endpoints.
 
@@ -64,7 +74,7 @@
 - Black owner allowlist is configured in deployment settings; do not expose owner identity in public UI.
 - Cloudflare Access perimeter for `/black` has not been configured as of the last recorded queue state.
 - Black must never expose customer workspace records or files.
-- Two-tab session independence was confirmed by the Founder on 12 December 2026; server/API negative tests remain open.
+- Two-tab session independence was confirmed by the Founder on 12 December 2026. Automated anonymous/customer-cookie and cross-origin API smoke checks passed in production deployment #117; valid-session two-profile/combined-profile acceptance remains open.
 - Real two-account organization acceptance and rendered accessibility testing remain open.
 - R2 durable storage is not provisioned; do not claim durable file attachments.
 - Billing remains disabled pending merchant/legal readiness and authorized owner actions.
