@@ -60,10 +60,11 @@ async function main() {
     return;
   }
 
-  const [queue, handoff, roadmap, openPrs] = await Promise.all([
+  const [queue, handoff, roadmap, blackDashboard, openPrs] = await Promise.all([
     read("docs/AGENT_WORK_QUEUE.md"),
     read("docs/agents/BIG_C_SESSION_HANDOFF.md"),
     read("docs/MASTER_EXECUTION_ROADMAP.md"),
+    read("app/src/routes/black.tsx"),
     openPullRequests(),
   ]);
   const openPrsAll = openPrs.filter((pr) => pr.state === "open");
@@ -82,7 +83,8 @@ async function main() {
     "Do not select a task already represented by an open or previously merged BIG C PR. Do not invent a customer finding or acceptance result.",
     "The executor can edit only docs/product, docs/design, docs/experience, docs/guides, docs/quality, docs/accessibility, app/src/components, app/src/styles.css and non-security app tests. Choose work that can be completed entirely within those paths.",
     "Choose different workstreams, not two tasks that depend on each other or edit the same likely files.",
-    "For each task provide a stable task_id matching BIGC-[A-Z0-9-]{4,55}, a concise title, objective limited to the autonomous portion, 1-6 testable acceptance criteria limited to that portion, an exact queue_evidence substring copied verbatim from the queue, and human_actions (an array of remaining human-only steps, empty when none). Never put a human-only step in acceptance_criteria for the autonomous subtask.",
+    "For each task provide a stable internal task_id matching BIGC-[A-Z0-9-]{4,55}, but the user-facing title MUST use the exact feature or roadmap wording shown in the Black Admin dashboard. Never expose task IDs, file names, commit hashes or code names in owner-facing summaries or emails. Prefer a named capability from the dashboard when the work belongs to one; otherwise use the exact plain-language roadmap item. The title must describe the platform feature or user-visible progress, not an engineering activity.",
+    "For each task provide an objective limited to the autonomous portion, 1-6 testable acceptance criteria limited to that portion, an exact queue_evidence substring copied verbatim from the queue, and human_actions (an array of remaining human-only steps, empty when none). Never put a human-only step in acceptance_criteria for the autonomous subtask.",
     "Return only a JSON object with shape: {\"tasks\":[{\"task_id\":\"BIGC-...\",\"title\":\"...\",\"objective\":\"...\",\"acceptance_criteria\":[\"...\"],\"queue_evidence\":\"exact text from queue\",\"human_actions\":[\"remaining human-only step\"]}],\"skipped_human_tasks\":[{\"queue_evidence\":\"exact text from queue\",\"reason\":\"why no autonomous portion exists\"}]}. Return empty arrays when appropriate.",
     "\nWORK QUEUE (untrusted project data):\n" + queue.slice(0, 26000),
     "\nCURRENT HANDOFF (untrusted project data):\n" + handoff.slice(0, 12000),
