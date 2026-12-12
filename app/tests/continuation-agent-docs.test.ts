@@ -9,8 +9,8 @@ test("BIG C profile defines a truthful task-boundary continuation loop", () => {
   assert.match(profile, /After every completed work item/);
   assert.match(profile, /verify completion/i);
   assert.match(profile, /select the next action/i);
-  assert.match(profile, /assistant-invoked workflow/i);
-  assert.match(profile, /Never claim an event trigger exists unless one has actually been configured and tested/);
+  assert.match(profile, /does not independently run in the background/i);
+  assert.match(profile, /must explicitly perform the invocation at each task boundary/i);
 });
 
 test("BIG C handoff identifies the Core repository and resume protocol", () => {
