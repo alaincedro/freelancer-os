@@ -42,6 +42,14 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           BIG_C_MODEL: "@cf/zai-org/glm-4.7-flash"
         run: node scripts/big-c/plan-tasks.mjs
+      - name: Save the human-readable task plan for MAIL C
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: big-c-task-plan
+          path: big-c-task-plan.json
+          if-no-files-found: ignore
+          retention-days: 2
 
   implement:
     name: Implement ${{ matrix.task_id }}
@@ -258,10 +266,18 @@ jobs:
               body,
               draft: false,
             });
-            core.summary.addHeading("BIG C opened a review PR");
+            fs.writeFileSync("big-c-published-" + taskId + ".json", JSON.stringify({ task_id: taskId, title: proposal.title, summary: proposal.summary, status: "Submitted for review", pr_url: pr.data.html_url, pr_number: pr.data.number }, null, 2));
+            core.summary.addHeading("Platform progress submitted for review");
             core.summary.addLink(pr.data.title, pr.data.html_url);
             core.summary.addRaw("\nTask " + taskId + " is awaiting review and Core CI.\n");
             await core.summary.write();
+      - name: Save feature progress for MAIL C
+        uses: actions/upload-artifact@v4
+        with:
+          name: big-c-published-${{ matrix.task_id }}
+          path: big-c-published-${{ matrix.task_id }}.json
+          if-no-files-found: error
+          retention-days: 2
 
 
   continue:
