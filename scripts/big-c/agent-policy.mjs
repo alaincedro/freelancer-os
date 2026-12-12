@@ -5,7 +5,11 @@ const MAX_TOTAL_BYTES = 140_000;
 export function isAllowedAgentPath(path) {
   if (typeof path !== "string" || path.length === 0 || path.length > 240) return false;
   if (path.startsWith("/") || path.includes("\\") || path.split("/").some((part) => part === ".." || part === ".")) return false;
-  if (path.startsWith("docs/")) return !/(^|\/)(secrets?|credentials?|private|customer-data)(\/|$)/i.test(path);
+  if (path.startsWith("docs/")) {
+    if (["docs/AGENT_WORK_QUEUE.md", "docs/MASTER_EXECUTION_ROADMAP.md", "docs/PRODUCT_DECISION_LOG.md"].includes(path)) return false;
+    if (/^docs\/(agents|security|legal|finance|commercial|research)(\/|$)/i.test(path)) return false;
+    return /^docs\/(product|design|experience|guides|quality|accessibility)(\/|$)/i.test(path);
+  }
   if (path === "app/src/styles.css") return true;
   if (path.startsWith("app/src/components/")) return true;
   if (path.startsWith("app/tests/")) return !/(auth|black|billing|payment|session|security)/i.test(path);
