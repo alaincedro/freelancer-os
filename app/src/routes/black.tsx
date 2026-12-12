@@ -253,7 +253,7 @@ function BlackConsole() {
     { id: "accounts", label: "Accounts" },
     { id: "organizations", label: "Organizations" },
     { id: "capabilities", label: "Capabilities" },
-    { id: "guide", label: "Platform guide" },
+    { id: "guide", label: "Platform Setup & Guide" },
     { id: "operations", label: "Roadmap & operations" },
   ];
 
