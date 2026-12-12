@@ -1,6 +1,6 @@
 # BIG C Runner — Zero-Cost-First Architecture
 
-**Status:** Checkpoint monitor and Cloudflare Workers AI provider are merged; restricted parallel autonomous executor is in PR review  
+**Status:** Checkpoint monitor, Cloudflare Workers AI provider and restricted parallel autonomous executor are merged; live inference awaits dedicated secrets  
 **Runtime:** GitHub Actions  
 **Repository:** `alaincedro/core`  
 **Purpose:** Keep BIG C's project checkpoint durable and run scheduled validation without depending on an open ChatGPT conversation.
@@ -26,9 +26,9 @@ References: [Workers AI pricing](https://developers.cloudflare.com/workers-ai/pl
 
 1. **Checkpoint monitor — implemented in this PR.** Scheduled state validation and durable reporting.
 2. **Provider adapter — implemented in this PR.** Cloudflare Workers AI is the first adapter, using the OpenAI-compatible chat-completions endpoint and the function-calling-capable `@cf/zai-org/glm-4.7-flash` model. The adapter is provider-isolated and covered by mocked request/error tests. The dedicated Workers AI inference token is supplied only to trusted model-call steps; the runner must never print or expose it.
-3. **Restricted agent tools — implemented in PR #104.** The model can only read allowlisted files and submit a structured proposal. Path validation, size limits, isolated tests and a separate PR publisher are enforced.
-4. **Parallel task execution — implemented in PR #104.** The planner selects up to two independent tasks per run, workers run in parallel, and no more than four BIG C PRs may remain open at once. The first live run and end-to-end verification remain pending.
-5. **Release gates — implemented in PR #104.** Generated changes are PR-only; normal Core CI and human review remain mandatory. No auto-merge or production deployment occurs.
+3. **Restricted agent tools — merged in PR #104.** The model can only read allowlisted files and submit a structured proposal. Path validation, size limits, isolated tests and a separate PR publisher are enforced.
+4. **Parallel task execution — merged in PR #104.** The planner selects up to two independent tasks per run, workers run in parallel, and no more than four BIG C PRs may remain open at once. The first live run and end-to-end verification remain pending.
+5. **Release gates — merged in PR #104.** Generated changes are PR-only; normal Core CI and human review remain mandatory. No auto-merge or production deployment occurs.
 
 ## Cost and free-tier policy
 
