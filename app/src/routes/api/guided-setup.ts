@@ -97,6 +97,7 @@ function validProgressState(value: unknown, scope: "personal" | "platform"): val
         (answer !== "skipped" || OPTIONAL_QUESTIONS[scope].has(key)))) return false;
   const answers = value.answers as Record<string, string>;
   const questionIds = questionIdsFor(scope, answers);
+  if (answerEntries.some(([key]) => !questionIds.includes(key))) return false;
   const questionCount = questionIds.length;
   if (!Number.isInteger(value.step) || Number(value.step) < 0 || Number(value.step) > questionCount) return false;
   if (!questionIds.slice(0, Number(value.step)).every((key) => typeof answers[key] === "string")) return false;
